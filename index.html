@@ -437,14 +437,7 @@
               </svg>
               Top 10 pontuam
             </span>
-            <button id="btn-clear-ranking" type="button" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all" title="Limpar ranking">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 6h18" />
-                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-              </svg>
-              <span class="hidden sm:inline">Limpar</span>
-            </button>
+
           </div>
         </div>
 
@@ -784,33 +777,6 @@
       </div>
     </main>
 
-  </div>
-
-  <!-- In-page Confirmation Modal for Clearing Ranking -->
-  <div id="modal-clear" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm px-4" role="dialog" aria-modal="true" aria-labelledby="modal-clear-title">
-    <div class="glass-panel rounded-2xl max-w-sm w-full p-6 border border-white/12">
-      <div class="flex items-center gap-3 mb-3">
-        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-400 shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 6h18" />
-            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-          </svg>
-        </div>
-        <h3 id="modal-clear-title" class="text-base font-bold text-zinc-100">Limpar classificação?</h3>
-      </div>
-      <p class="text-sm text-zinc-400 leading-relaxed">
-        Todos os registros salvos no navegador serão apagados permanentemente.
-      </p>
-      <div class="flex items-center justify-end gap-2.5 mt-6">
-        <button id="btn-cancel-clear" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.1] transition-colors cursor-pointer">
-          Cancelar
-        </button>
-        <button id="btn-confirm-clear" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 transition-colors cursor-pointer">
-          Apagar tudo
-        </button>
-      </div>
-    </div>
   </div>
 
   <script>
@@ -1925,7 +1891,6 @@
       const el = {
         splash: document.getElementById('intro-splash'),
         playerCountText: document.getElementById('player-count-text'),
-        btnClearRanking: document.getElementById('btn-clear-ranking'),
         leaderboardEmpty: document.getElementById('leaderboard-empty'),
         leaderboardTableWrap: document.getElementById('leaderboard-table-wrap'),
         leaderboardRows: document.getElementById('leaderboard-rows'),
@@ -1967,10 +1932,7 @@
         resultTime: document.getElementById('result-time'),
         resultAccuracy: document.getElementById('result-accuracy'),
         resultReviewList: document.getElementById('result-review-list'),
-        btnFinishToRanking: document.getElementById('btn-finish-to-ranking'),
-        modalClear: document.getElementById('modal-clear'),
-        btnCancelClear: document.getElementById('btn-cancel-clear'),
-        btnConfirmClear: document.getElementById('btn-confirm-clear')
+        btnFinishToRanking: document.getElementById('btn-finish-to-ranking')
       };
 
       // =========================================================================
@@ -2207,16 +2169,14 @@
           el.leaderboardEmpty.classList.remove('hidden');
           el.leaderboardTableWrap.classList.add('hidden');
           el.leaderboardTableWrap.classList.remove('flex');
-          el.btnClearRanking.classList.add('hidden');
-          el.btnClearRanking.classList.remove('inline-flex');
+
           return;
         }
 
         el.leaderboardEmpty.classList.add('hidden');
         el.leaderboardTableWrap.classList.remove('hidden');
         el.leaderboardTableWrap.classList.add('flex');
-        el.btnClearRanking.classList.remove('hidden');
-        el.btnClearRanking.classList.add('inline-flex');
+
 
         el.leaderboardRows.innerHTML = list
           .map((item, index) => {
@@ -2624,37 +2584,9 @@
         AudioEngine.toggle();
       });
 
-      // Clear ranking modal
-      el.btnClearRanking.addEventListener('click', () => {
-        el.modalClear.classList.remove('hidden');
-        el.modalClear.classList.add('flex');
-      });
-
-      el.btnCancelClear.addEventListener('click', () => {
-        el.modalClear.classList.add('hidden');
-        el.modalClear.classList.remove('flex');
-      });
-
-      el.btnConfirmClear.addEventListener('click', () => {
-        state.lastSavedId = null;
-        saveRanking([]);
-        renderLeaderboard();
-        el.modalClear.classList.add('hidden');
-        el.modalClear.classList.remove('flex');
-      });
-
-      el.modalClear.addEventListener('click', (event) => {
-        if (event.target === el.modalClear) {
-          el.modalClear.classList.add('hidden');
-          el.modalClear.classList.remove('flex');
-        }
-      });
-
       // Global Enter shortcut on Leaderboard & Results screens
       document.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter') return;
-        if (!el.modalClear.classList.contains('hidden')) return;
-
         if (state.currentScreen === 'leaderboard') {
           event.preventDefault();
           AudioEngine.unlockAndStartMusic();
