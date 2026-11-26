@@ -821,7 +821,9 @@
       // 1. STORAGE LAYER (auto-initialized on startup, sandbox-safe)
       // =========================================================================
       const STORAGE_KEY = 'lexipulse_quiz_ranking_v1';
+      const WEIGHTS_STORAGE_KEY = 'english_quiz_question_streaks_v1';
       let memoryFallback = [];
+      let memoryStreaksFallback = {};
 
       function initStorage() {
         try {
@@ -834,8 +836,37 @@
               localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
             }
           }
+          const existingStreaks = localStorage.getItem(WEIGHTS_STORAGE_KEY);
+          if (existingStreaks === null) {
+            localStorage.setItem(WEIGHTS_STORAGE_KEY, JSON.stringify({}));
+          } else {
+            const parsedStreaks = JSON.parse(existingStreaks);
+            if (!parsedStreaks || typeof parsedStreaks !== 'object' || Array.isArray(parsedStreaks)) {
+              localStorage.setItem(WEIGHTS_STORAGE_KEY, JSON.stringify({}));
+            }
+          }
         } catch (err) {
           memoryFallback = [];
+          memoryStreaksFallback = {};
+        }
+      }
+
+      function loadQuestionStreaks() {
+        try {
+          const raw = localStorage.getItem(WEIGHTS_STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        } catch (err) {
+          return { ...memoryStreaksFallback };
+        }
+      }
+
+      function saveQuestionStreaks(streaks) {
+        try {
+          localStorage.setItem(WEIGHTS_STORAGE_KEY, JSON.stringify(streaks));
+        } catch (err) {
+          memoryStreaksFallback = { ...streaks };
         }
       }
 
@@ -2250,13 +2281,50 @@
       // =========================================================================
       // 9. QUIZ ENGINE (Adaptive Level + 5 Questions from 22 Pool)
       // =========================================================================
+      // Weight decays each consecutive round a question appears (1.0 -> 0.35 -> 0.12 -> ...)
+      // and resets back to 1.0 as soon as the question does not appear in a round.
+      function getQuestionWeight(questionId, streaks) {
+        const consecutiveRounds = Math.max(0, Number(streaks[questionId]) || 0);
+        if (consecutiveRounds === 0) return 1.0;
+        return Math.max(0.03, Math.pow(0.35, consecutiveRounds));
+      }
+
+      function updateQuestionStreaksAfterRound(usedIds) {
+        if (!usedIds || usedIds.size === 0) return;
+        const currentStreaks = loadQuestionStreaks();
+        const nextStreaks = {};
+
+        for (const q of QUESTIONS) {
+          if (usedIds.has(q.id)) {
+            nextStreaks[q.id] = (Number(currentStreaks[q.id]) || 0) + 1;
+          } else {
+            nextStreaks[q.id] = 0;
+          }
+        }
+        saveQuestionStreaks(nextStreaks);
+      }
+
       function pickQuestionForLevel(level) {
         let pool = QUESTIONS.filter((q) => q.level === level && !state.usedQuestionIds.has(q.id));
         if (pool.length === 0) {
           // Fallback to closest unused question if a level were ever exhausted
           pool = QUESTIONS.filter((q) => !state.usedQuestionIds.has(q.id));
         }
-        const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+        const streaks = loadQuestionStreaks();
+        const weights = pool.map((q) => getQuestionWeight(q.id, streaks));
+        const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+
+        let roll = Math.random() * totalWeight;
+        let chosen = pool[pool.length - 1];
+        for (let i = 0; i < pool.length; i++) {
+          roll -= weights[i];
+          if (roll <= 0) {
+            chosen = pool[i];
+            break;
+          }
+        }
+
         state.usedQuestionIds.add(chosen.id);
         return chosen;
       }
@@ -2434,6 +2502,7 @@
           createdAt: new Date().toISOString()
         };
 
+        updateQuestionStreaksAfterRound(state.usedQuestionIds);
         state.lastSavedId = entry.id;
         addRankingEntry(entry);
 
@@ -2534,6 +2603,9 @@
       el.btnQuitQuiz.addEventListener('click', () => {
         AudioEngine.playSfx('click');
         stopTimer();
+        if (state.usedQuestionIds.size > 0) {
+          updateQuestionStreaksAfterRound(state.usedQuestionIds);
+        }
         state.isTransitioning = false;
         switchScreen('leaderboard');
       });
