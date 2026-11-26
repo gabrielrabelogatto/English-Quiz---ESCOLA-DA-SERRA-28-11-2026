@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Quiz — Desafio de Tradução</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-surface: #0e1017;
+      --bg-elevated: #141722;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: #f4f4f5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Ambient background mesh */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(99, 102, 241, 0.16), transparent 65%),
+        radial-gradient(ellipse 45% 40% at 88% 92%, rgba(16, 185, 129, 0.08), transparent 60%),
+        radial-gradient(ellipse 40% 35% at 10% 80%, rgba(139, 92, 246, 0.08), transparent 60%);
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 35%, transparent 100%);
+    }
+
+    /* Subtle two-color team gradient overlay on the grid during gameplay */
+    .grid-overlay-team {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      background:
+        radial-gradient(ellipse 65% 55% at 22% 22%, rgba(var(--team-c1-rgb, 99, 102, 241), 0.14), transparent 65%),
+        radial-gradient(ellipse 65% 55% at 78% 78%, rgba(var(--team-c2-rgb, 139, 92, 246), 0.14), transparent 65%);
+    }
+
+    .grid-overlay-team::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(var(--team-c1-rgb, 99, 102, 241), 0.32), rgba(var(--team-c2-rgb, 139, 92, 246), 0.32));
+      -webkit-mask-image:
+        repeating-linear-gradient(to right, #000 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(to bottom, #000 0 1px, transparent 1px 48px);
+      mask-image:
+        repeating-linear-gradient(to right, #000 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(to bottom, #000 0 1px, transparent 1px 48px);
+      -webkit-mask-composite: source-over;
+      mask-composite: add;
+      opacity: 0.55;
+    }
+
+    body.team-grid-active .grid-overlay-team {
+      opacity: 1;
+    }
+
+    /* Sound wave micro-animation on music button */
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqBounce 0.9s ease-in-out infinite;
+    }
+    .eq-bar-2 { animation-delay: 0.2s; animation-duration: 0.72s; }
+    .eq-bar-3 { animation-delay: 0.4s; animation-duration: 1.05s; }
+
+    /* Team picker dropdown animation */
+    .team-popover {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+      pointer-events: none;
+      background: #10121c;
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .team-popover.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    #btn-team-picker[aria-expanded="true"] .picker-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Intro splash curtain */
+    #intro-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #05060a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #intro-splash.is-hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.4; }
+      50% { transform: scale(1.06); opacity: 0.9; }
+      100% { transform: scale(0.92); opacity: 0.4; }
+    }
+
+    .intro-ring {
+      animation: pulseRing 1.8s ease-in-out infinite;
+    }
+
+    /* Screen transitions */
+    .screen {
+      display: none;
+      opacity: 0;
+      transform: translateY(14px) scale(0.992);
+      transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .screen.is-active {
+      display: flex;
+    }
+
+    .screen.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Glass card */
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(20, 23, 34, 0.88) 0%, rgba(12, 14, 21, 0.94) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        0 24px 60px -15px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    /* Play CTA button */
+    .btn-play {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #7c3aed 100%);
+      box-shadow:
+        0 0 0 1px rgba(165, 180, 252, 0.28),
+        0 12px 32px -6px rgba(99, 102, 241, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, filter 0.2s ease;
+    }
+
+    .btn-play::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.65s ease;
+    }
+
+    .btn-play:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow:
+        0 0 0 1px rgba(199, 210, 254, 0.45),
+        0 18px 42px -6px rgba(99, 102, 241, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-play:hover::before {
+      left: 145%;
+    }
+
+    .btn-play:active {
+      transform: translateY(0) scale(0.985);
+    }
+
+    /* Shake animation for invalid input */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Row stagger entrance */
+    @keyframes rowFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .rank-row {
+      animation: rowFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    /* Custom subtle scrollbar */
+    .dark-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .dark-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .dark-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+
+    .dark-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Phrase swap animation */
+    @keyframes phrasePop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .phrase-enter {
+      animation: phrasePop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Highlight newly added leaderboard entry */
+    @keyframes highlightGlow {
+      0% { background-color: rgba(99, 102, 241, 0.28); }
+      100% { background-color: rgba(99, 102, 241, 0.08); }
+    }
+
+    .row-highlight {
+      animation: highlightGlow 1.6s ease-out forwards;
+      border-color: rgba(129, 140, 248, 0.35) !important;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <div id="grid-overlay-team" class="grid-overlay-team" aria-hidden="true"></div>
+
+  <!-- Intro Splash Transition -->
+  <div id="intro-splash" role="presentation">
+    <div class="relative flex flex-col items-center gap-4">
+      <div class="relative flex items-center justify-center w-20 h-20">
+        <svg class="intro-ring absolute inset-0 w-full h-full" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <circle cx="40" cy="40" r="36" stroke="url(#introGrad)" stroke-width="1.5" stroke-dasharray="6 5" />
+          <defs>
+            <linearGradient id="introGrad" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#818cf8" />
+              <stop offset="1" stop-color="#34d399" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="w-13 h-13 p-2 rounded-2xl bg-zinc-900/90 border border-white/15 flex items-center justify-center shadow-lg shadow-indigo-500/15">
+          <!-- Discreet Cartoon US Flag SVG -->
+          <svg class="w-9 h-7" viewBox="0 0 44 32" fill="none" aria-hidden="true">
+            <rect x="1.5" y="2" width="41" height="28" rx="6.5" fill="#e4e4e7" stroke="#27272a" stroke-width="2" />
+            <clipPath id="usFlagClipIntro">
+              <rect x="2.5" y="3" width="39" height="26" rx="5.5" />
+            </clipPath>
+            <g clip-path="url(#usFlagClipIntro)">
+              <rect x="2" y="3" width="40" height="3.8" fill="#d9535f" />
+              <rect x="2" y="10.4" width="40" height="3.8" fill="#d9535f" />
+              <rect x="2" y="17.8" width="40" height="3.8" fill="#d9535f" />
+              <rect x="2" y="25.2" width="40" height="4" fill="#d9535f" />
+              <rect x="2" y="3" width="18" height="14.8" rx="1.5" fill="#2c4477" />
+              <circle cx="6.5" cy="7" r="1.2" fill="#f4f4f5" />
+              <circle cx="11.5" cy="7" r="1.2" fill="#f4f4f5" />
+              <circle cx="16.2" cy="7" r="1.2" fill="#f4f4f5" />
+              <circle cx="9" cy="10.4" r="1.2" fill="#f4f4f5" />
+              <circle cx="13.8" cy="10.4" r="1.2" fill="#f4f4f5" />
+              <circle cx="6.5" cy="13.8" r="1.2" fill="#f4f4f5" />
+              <circle cx="11.5" cy="13.8" r="1.2" fill="#f4f4f5" />
+              <circle cx="16.2" cy="13.8" r="1.2" fill="#f4f4f5" />
+              <path d="M2.5 3h39v5.5C30 6.5 14 9.5 2.5 8V3Z" fill="white" fill-opacity="0.12" />
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="text-center">
+        <p class="text-base font-bold tracking-[0.2em] uppercase text-zinc-100">English Quiz</p>
+        <p class="text-xs text-zinc-500 mt-1 tracking-wide">Desafio Adaptativo de Tradução</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="relative z-10 min-h-[100dvh] w-full flex flex-col">
+
+    <!-- ==================== SCREEN 1: LEADERBOARD ==================== -->
+    <main id="screen-leaderboard" class="screen is-active flex-col w-full max-w-5xl mx-auto min-h-[100dvh] px-3 sm:px-6 py-4 sm:py-6 gap-4">
+      <!-- Top Bar -->
+      <header class="flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-10 rounded-xl bg-zinc-900/90 border border-white/12 flex items-center justify-center shrink-0 shadow-sm">
+            <!-- Discreet Cartoon US Flag SVG -->
+            <svg class="w-8 h-6" viewBox="0 0 44 32" fill="none" aria-hidden="true">
+              <rect x="1.5" y="2" width="41" height="28" rx="6.5" fill="#e4e4e7" stroke="#27272a" stroke-width="2" />
+              <clipPath id="usFlagClipNav">
+                <rect x="2.5" y="3" width="39" height="26" rx="5.5" />
+              </clipPath>
+              <g clip-path="url(#usFlagClipNav)">
+                <rect x="2" y="3" width="40" height="3.8" fill="#d9535f" />
+                <rect x="2" y="10.4" width="40" height="3.8" fill="#d9535f" />
+                <rect x="2" y="17.8" width="40" height="3.8" fill="#d9535f" />
+                <rect x="2" y="25.2" width="40" height="4" fill="#d9535f" />
+                <rect x="2" y="3" width="18" height="14.8" rx="1.5" fill="#2c4477" />
+                <circle cx="6.5" cy="7" r="1.2" fill="#f4f4f5" />
+                <circle cx="11.5" cy="7" r="1.2" fill="#f4f4f5" />
+                <circle cx="16.2" cy="7" r="1.2" fill="#f4f4f5" />
+                <circle cx="9" cy="10.4" r="1.2" fill="#f4f4f5" />
+                <circle cx="13.8" cy="10.4" r="1.2" fill="#f4f4f5" />
+                <circle cx="6.5" cy="13.8" r="1.2" fill="#f4f4f5" />
+                <circle cx="11.5" cy="13.8" r="1.2" fill="#f4f4f5" />
+                <circle cx="16.2" cy="13.8" r="1.2" fill="#f4f4f5" />
+                <path d="M2.5 3h39v5.5C30 6.5 14 9.5 2.5 8V3Z" fill="white" fill-opacity="0.12" />
+              </g>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-zinc-100 truncate">English Quiz</h1>
+            <p class="text-xs text-zinc-400 truncate">Ranking Geral &bull; Inglês para Português</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="player-count-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-900/80 border border-white/10 text-zinc-300">
+            <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span id="player-count-text">0 registros</span>
+          </span>
+
+          <button id="btn-sound-toggle" type="button" title="Ligar ou desligar música e efeitos sonoros" aria-label="Alternar música e efeitos sonoros" class="h-9 px-3 rounded-xl bg-zinc-900/85 hover:bg-zinc-800/95 border border-white/10 flex items-center gap-2 text-xs font-medium text-zinc-200 hover:text-white transition-colors cursor-pointer">
+            <svg id="icon-sound-on" class="w-4 h-4 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 hidden text-zinc-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </svg>
+            <span id="sound-toggle-label" class="hidden sm:inline">Música</span>
+            <svg id="icon-eq-bars" class="w-3.5 h-3.5 text-emerald-400 hidden" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <rect class="eq-bar" x="1" y="4" width="3" height="11" rx="1.2" />
+              <rect class="eq-bar eq-bar-2" x="6.5" y="2" width="3" height="13" rx="1.2" />
+              <rect class="eq-bar eq-bar-3" x="12" y="5" width="3" height="10" rx="1.2" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Leaderboard Panel (fills almost the entire screen) -->
+      <section class="glass-panel rounded-2xl flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/[0.07] shrink-0">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg>
+            <h2 class="text-sm sm:text-base font-semibold text-zinc-100 tracking-tight">Tabela de Classificação</h2>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/10 border border-amber-400/25 text-amber-300">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+              </svg>
+              Top 10 pontuam
+            </span>
+            <button id="btn-clear-ranking" type="button" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all" title="Limpar ranking">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+              </svg>
+              <span class="hidden sm:inline">Limpar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Table Content / Empty State -->
+        <div id="leaderboard-container" class="flex-1 overflow-y-auto dark-scroll flex flex-col">
+          <!-- Empty state -->
+          <div id="leaderboard-empty" class="flex-1 flex flex-col items-center justify-center text-center px-6 py-12">
+            <div class="relative mb-6">
+              <div class="absolute inset-0 bg-indigo-500/15 blur-2xl rounded-full"></div>
+              <svg class="relative w-24 h-24 text-zinc-600" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                <rect x="10" y="14" width="76" height="68" rx="14" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" fill="rgba(255,255,255,0.015)" />
+                <path d="M34 36H29a6 6 0 0 0 0 12h5" stroke="#818cf8" stroke-width="2" stroke-linecap="round" />
+                <path d="M62 36h5a6 6 0 0 1 0 12h-5" stroke="#818cf8" stroke-width="2" stroke-linecap="round" />
+                <path d="M34 30h28v15a14 14 0 0 1-28 0V30Z" fill="rgba(99,102,241,0.12)" stroke="#a5b4fc" stroke-width="2" stroke-linejoin="round" />
+                <path d="M48 59v8" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" />
+                <path d="M38 67h20" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" />
+                <circle cx="72" cy="24" r="2.2" fill="#34d399" />
+                <circle cx="24" cy="64" r="1.8" fill="#818cf8" />
+                <path d="M48 37l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6L48 37Z" fill="#fbbf24" fill-opacity="0.85" />
+              </svg>
+            </div>
+            <h3 class="text-lg sm:text-xl font-semibold text-zinc-100 tracking-tight">
+              Nenhum usuário jogou ainda
+            </h3>
+            <p class="text-sm text-zinc-400 max-w-md mt-2 leading-relaxed">
+              A tabela de classificação está aguardando o primeiro competidor. Clique em <span class="text-indigo-300 font-medium">JOGAR</span> ou pressione <span class="text-zinc-200 font-medium">Enter</span> para inaugurar o ranking.
+            </p>
+          </div>
+
+          <!-- Populated Table -->
+          <div id="leaderboard-table-wrap" class="hidden flex-1 flex-col">
+            <div class="grid grid-cols-12 items-center px-4 sm:px-6 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-white/[0.06] bg-white/[0.015] sticky top-0 backdrop-blur-md z-10">
+              <div class="col-span-2 sm:col-span-1 text-center">#</div>
+              <div class="col-span-5 sm:col-span-5">Jogador</div>
+              <div class="col-span-2 sm:col-span-2 text-right">Pontos</div>
+              <div class="col-span-3 sm:col-span-2 text-right">Tempo</div>
+              <div class="hidden sm:block sm:col-span-2 text-right">Nível Máx.</div>
+            </div>
+            <div id="leaderboard-rows" class="px-2.5 sm:px-4 py-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Call-To-Action Button -->
+      <div class="shrink-0 flex flex-col items-center gap-2 pt-0.5">
+        <button id="btn-play" type="button" class="btn-play w-full sm:w-auto sm:min-w-[300px] px-8 py-4 rounded-2xl text-white font-bold text-base sm:text-lg tracking-wider flex items-center justify-center gap-3.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#07080c]">
+          <span>JOGAR</span>
+          <!-- SVG Enter Key Icon inside the button -->
+          <span class="inline-flex items-center justify-center" aria-hidden="true">
+            <svg class="w-9 h-7 drop-shadow-sm" viewBox="0 0 38 28" fill="none">
+              <rect x="1" y="1" width="36" height="26" rx="6" fill="rgba(15, 23, 42, 0.36)" stroke="rgba(255, 255, 255, 0.55)" stroke-width="1.5" />
+              <rect x="2.5" y="2.5" width="33" height="21" rx="4.5" fill="rgba(255, 255, 255, 0.1)" />
+              <path d="M25.5 8.5V13.5C25.5 14.8807 24.3807 16 23 16H13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M16.5 12.5L13 16L16.5 19.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== SCREEN 2: PLAYER NAME ==================== -->
+    <main id="screen-name" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto min-h-[100dvh] px-4 py-6">
+      <div class="w-full glass-panel rounded-3xl p-6 sm:p-9 relative">
+        <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-indigo-400/50 to-transparent"></div>
+
+        <button id="btn-back-home" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 transition-colors mb-6">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          Voltar ao ranking
+        </button>
+
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">Identificação do Jogador</h2>
+            <p class="text-xs sm:text-sm text-zinc-400">Digite seu nome completo para registrar sua pontuação.</p>
+          </div>
+        </div>
+
+        <form id="form-player-name" class="mt-7 space-y-4" novalidate>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="input-player-name" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                Nome Completo &amp; Cor do Time
+              </label>
+              <span id="selected-team-caption" class="text-[11px] font-medium text-zinc-400">Amarelo e Laranja</span>
+            </div>
+            <div class="flex items-stretch gap-2.5">
+              <div class="relative flex-1 min-w-0">
+                <input
+                  id="input-player-name"
+                  type="text"
+                  maxlength="60"
+                  autocomplete="name"
+                  spellcheck="false"
+                  placeholder="Ex: Maria Clara Oliveira"
+                  class="w-full px-4 py-3.5 pr-12 rounded-xl bg-[#090b11] border border-white/12 text-zinc-100 placeholder-zinc-600 text-base font-medium focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25 transition-all"
+                />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-65" aria-hidden="true">
+                  <svg class="w-7 h-5" viewBox="0 0 38 28" fill="none">
+                    <rect x="1" y="1" width="36" height="26" rx="6" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" />
+                    <path d="M25.5 8.5V13.5C25.5 14.8807 24.3807 16 23 16H13.5" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M16.5 12.5L13 16L16.5 19.5" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+
+              <!-- Team Color Picker Button + Popover -->
+              <div class="relative shrink-0">
+                <button
+                  id="btn-team-picker"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  title="Escolher cores do time"
+                  class="h-full px-3.5 rounded-xl bg-[#0b0d15] hover:bg-[#131624] border border-white/15 hover:border-white/30 flex items-center gap-2.5 shadow-inner transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                >
+                  <span id="team-picker-swatch" class="inline-flex items-center justify-center" aria-hidden="true"></span>
+                  <svg class="picker-chevron w-4 h-4 text-zinc-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+
+                <div
+                  id="team-picker-menu"
+                  role="listbox"
+                  aria-label="Cores dos times"
+                  class="team-popover absolute right-0 mt-2.5 w-64 rounded-2xl border border-white/15 shadow-[0_24px_60px_-10px_rgba(0,0,0,0.95)] p-2.5 z-40"
+                >
+                  <div class="flex items-center justify-between px-2 pt-0.5 pb-2.5 border-b border-white/[0.07] mb-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">Cores da Equipe</span>
+                    <svg class="w-3.5 h-3.5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                      <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                    </svg>
+                  </div>
+                  <div id="team-picker-options" class="space-y-1.5"></div>
+                </div>
+              </div>
+            </div>
+            <p id="name-error" class="min-h-[20px] mt-2 text-xs text-rose-400 flex items-center gap-1.5 opacity-0 transition-opacity" role="alert"></p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 pt-1 text-center">
+            <div class="rounded-xl bg-white/[0.025] border border-white/[0.06] px-2.5 py-2.5">
+              <p class="text-[11px] text-zinc-500 uppercase tracking-wider">Rodada</p>
+              <p class="text-sm font-semibold text-zinc-200 mt-0.5">5 perguntas</p>
+            </div>
+            <div class="rounded-xl bg-white/[0.025] border border-white/[0.06] px-2.5 py-2.5">
+              <p class="text-[11px] text-zinc-500 uppercase tracking-wider">Acerto / Erro</p>
+              <p class="text-sm font-semibold mt-0.5"><span class="text-emerald-400">+1</span> <span class="text-zinc-600">/</span> <span class="text-rose-400">-0,5</span></p>
+            </div>
+            <div class="rounded-xl bg-white/[0.025] border border-white/[0.06] px-2.5 py-2.5">
+              <p class="text-[11px] text-zinc-500 uppercase tracking-wider">Dificuldade</p>
+              <p class="text-sm font-semibold text-indigo-300 mt-0.5">Adaptativa</p>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-play w-full py-3.5 px-6 rounded-xl text-white font-semibold text-base tracking-wide flex items-center justify-center gap-3 cursor-pointer mt-2">
+            <span>COMEÇAR DESAFIO</span>
+            <svg class="w-8 h-6" viewBox="0 0 38 28" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="36" height="26" rx="6" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1.5" />
+              <path d="M25.5 8.5V13.5C25.5 14.8807 24.3807 16 23 16H13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M16.5 12.5L13 16L16.5 19.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <!-- ==================== SCREEN 3: QUIZ GAMEPLAY ==================== -->
+    <main id="screen-quiz" class="screen flex-col justify-between w-full max-w-4xl mx-auto min-h-[100dvh] px-4 sm:px-6 py-4 sm:py-6">
+      <!-- Top HUD -->
+      <header class="flex items-center justify-between gap-3 w-full">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <button id="btn-quit-quiz" type="button" title="Sair da partida" aria-label="Sair da partida" class="w-9 h-9 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-zinc-100 transition-colors shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="hud-progress" class="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-900/90 border border-white/10 text-zinc-200 font-mono-num">
+              1 / 5
+            </span>
+            <span id="hud-score" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 border border-indigo-400/25 text-indigo-200 font-mono-num">
+              0,0 pts
+            </span>
+            <span id="hud-level" class="px-3 py-1 rounded-full text-xs font-semibold border transition-colors">
+              Muito Fácil
+            </span>
+          </div>
+        </div>
+
+        <!-- Corner Stopwatch + Quick Music Toggle -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-sound-toggle-quiz" type="button" title="Ligar ou desligar música e efeitos" aria-label="Alternar música e efeitos" class="w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/10 flex items-center justify-center text-indigo-400 hover:text-white transition-colors cursor-pointer">
+            <svg id="icon-quiz-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+            <svg id="icon-quiz-sound-off" class="w-4 h-4 hidden text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </svg>
+          </button>
+          <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-white/10 shadow-lg">
+          <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 1.5" />
+            <path d="M9 2h6" />
+            <path d="M12 2v3" />
+          </svg>
+            <span id="hud-timer" class="font-mono-num text-sm sm:text-base font-semibold text-zinc-100 tracking-tight">00:00.0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-1 rounded-full bg-white/[0.06] overflow-hidden mt-4">
+        <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 transition-all duration-500 ease-out" style="width: 20%"></div>
+      </div>
+
+      <!-- Center English Phrase -->
+      <section class="flex-1 flex flex-col items-center justify-center text-center py-8 sm:py-12 px-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] text-xs font-medium text-zinc-400 mb-5">
+          <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M2 12h20" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          <span>Traduza para o Português</span>
+        </div>
+
+        <h2 id="quiz-phrase" class="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight max-w-3xl break-words">
+          I am a robot
+        </h2>
+
+        <!-- Live Feedback Banner -->
+        <div id="quiz-feedback" class="min-h-[54px] mt-6 flex items-center justify-center"></div>
+      </section>
+
+      <!-- Bottom Portuguese Input -->
+      <section class="w-full max-w-2xl mx-auto pb-2">
+        <form id="form-answer" class="relative" novalidate>
+          <div class="glass-panel rounded-2xl p-2 flex items-center gap-2 focus-within:border-indigo-400/60 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+            <input
+              id="input-answer"
+              type="text"
+              maxlength="140"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Digite a tradução em português e aperte Enter..."
+              class="flex-1 bg-transparent px-3.5 py-3 text-base sm:text-lg text-zinc-100 placeholder-zinc-500 focus:outline-none min-w-0"
+            />
+            <button id="btn-submit-answer" type="submit" title="Confirmar resposta (Enter)" class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-sm flex items-center gap-2 transition-all cursor-pointer">
+              <span class="hidden sm:inline">Enviar</span>
+              <svg class="w-7 h-5" viewBox="0 0 38 28" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="36" height="26" rx="6" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(255, 255, 255, 0.55)" stroke-width="1.5" />
+                <path d="M25.5 8.5V13.5C25.5 14.8807 24.3807 16 23 16H13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M16.5 12.5L13 16L16.5 19.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+          <p id="answer-hint" class="min-h-[20px] text-center text-xs text-zinc-500 mt-2.5 transition-colors">
+            Pressione Enter para confirmar sua resposta
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 4: RESULTS ==================== -->
+    <main id="screen-results" class="screen flex-col items-center justify-center w-full max-w-2xl mx-auto min-h-[100dvh] px-4 py-6">
+      <div class="w-full glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <div id="result-top-bar" class="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent"></div>
+
+        <div class="flex flex-col items-center text-center">
+          <div id="result-badge-icon" class="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center mb-4 transition-all">
+            <svg class="w-8 h-8 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg>
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Desafio Concluído</p>
+          <h2 id="result-player-name" class="text-2xl sm:text-3xl font-bold text-white mt-1"></h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Sua pontuação foi salva automaticamente no ranking.</p>
+          <div id="result-team-banner" class="mt-4 inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border text-xs sm:text-sm font-medium"></div>
+        </div>
+
+        <!-- Score & Time Summary -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
+          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 text-center">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400">Pontuação Final</p>
+            <p id="result-score" class="font-mono-num text-2xl sm:text-3xl font-bold text-indigo-300 mt-1">0,0</p>
+          </div>
+          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 text-center">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400">Tempo Total</p>
+            <p id="result-time" class="font-mono-num text-2xl sm:text-3xl font-bold text-emerald-300 mt-1">00:00.0</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 text-center">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400">Acertos</p>
+            <p id="result-accuracy" class="font-mono-num text-2xl sm:text-3xl font-bold text-zinc-100 mt-1">0 / 5</p>
+          </div>
+        </div>
+
+        <!-- Compact Round Review -->
+        <div class="mt-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2.5">Resumo das 5 Perguntas</p>
+          <div id="result-review-list" class="space-y-2 max-h-52 overflow-y-auto dark-scroll pr-1"></div>
+        </div>
+
+        <button id="btn-finish-to-ranking" type="button" class="btn-play w-full mt-6 py-3.5 px-6 rounded-xl text-white font-semibold text-base tracking-wide flex items-center justify-center gap-3 cursor-pointer">
+          <span>VER CLASSIFICAÇÃO</span>
+          <svg class="w-8 h-6" viewBox="0 0 38 28" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="36" height="26" rx="6" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1.5" />
+            <path d="M25.5 8.5V13.5C25.5 14.8807 24.3807 16 23 16H13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M16.5 12.5L13 16L16.5 19.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- In-page Confirmation Modal for Clearing Ranking -->
+  <div id="modal-clear" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm px-4" role="dialog" aria-modal="true" aria-labelledby="modal-clear-title">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-6 border border-white/12">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-400 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          </svg>
+        </div>
+        <h3 id="modal-clear-title" class="text-base font-bold text-zinc-100">Limpar classificação?</h3>
+      </div>
+      <p class="text-sm text-zinc-400 leading-relaxed">
+        Todos os registros salvos no navegador serão apagados permanentemente.
+      </p>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button id="btn-cancel-clear" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.1] transition-colors cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-confirm-clear" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 transition-colors cursor-pointer">
+          Apagar tudo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STORAGE LAYER (auto-initialized on startup, sandbox-safe)
+      // =========================================================================
+      const STORAGE_KEY = 'lexipulse_quiz_ranking_v1';
+      let memoryFallback = [];
+
+      function initStorage() {
+        try {
+          const existing = localStorage.getItem(STORAGE_KEY);
+          if (existing === null) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+          } else {
+            const parsed = JSON.parse(existing);
+            if (!Array.isArray(parsed)) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+            }
+          }
+        } catch (err) {
+          memoryFallback = [];
+        }
+      }
+
+      function loadRanking() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return memoryFallback.slice();
+        }
+      }
+
+      function saveRanking(entries) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+        } catch (err) {
+          memoryFallback = entries.slice();
+        }
+      }
+
+      function addRankingEntry(entry) {
+        const list = loadRanking();
+        list.push(entry);
+        list.sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          return a.timeMs - b.timeMs;
+        });
+        saveRanking(list);
+        return list;
+      }
+
+      // =========================================================================
+      // 2. QUESTION BANK (22 English Questions across 5 Adaptive Levels)
+      // =========================================================================
+      const LEVEL_META = {
+        1: { name: 'Muito Fácil', badgeClass: 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300' },
+        2: { name: 'Fácil',       badgeClass: 'bg-sky-500/15 border-sky-400/30 text-sky-300' },
+        3: { name: 'Médio',       badgeClass: 'bg-amber-500/15 border-amber-400/30 text-amber-300' },
+        4: { name: 'Difícil',     badgeClass: 'bg-orange-500/15 border-orange-400/30 text-orange-300' },
+        5: { name: 'Muito Difícil', badgeClass: 'bg-rose-500/15 border-rose-400/30 text-rose-300' }
+      };
+
+      const QUESTIONS = [
+        // NÍVEL 1 — MUITO FÁCIL (5)
+        {
+          id: 1,
+          level: 1,
+          en: 'I am a robot',
+          displayPt: 'Eu sou um robô',
+          accepted: [
+            'eu sou um robo',
+            'sou um robo',
+            'eu sou uma robo',
+            'sou uma robo',
+            'eu sou robo',
+            'sou robo'
+          ]
+        },
+        {
+          id: 2,
+          level: 1,
+          en: 'I like bananas',
+          displayPt: 'Eu gosto de bananas',
+          accepted: [
+            'eu gosto de bananas',
+            'gosto de bananas',
+            'eu gosto de banana',
+            'gosto de banana',
+            'eu curto bananas',
+            'eu curto banana'
+          ]
+        },
+        {
+          id: 3,
+          level: 1,
+          en: 'My house is big',
+          displayPt: 'Minha casa é grande',
+          accepted: [
+            'minha casa e grande',
+            'a minha casa e grande',
+            'minha casa e enorme',
+            'a minha casa e enorme'
+          ]
+        },
+        {
+          id: 4,
+          level: 1,
+          en: 'I have good videogames',
+          displayPt: 'Eu tenho bons videogames',
+          accepted: [
+            'eu tenho bons videogames',
+            'tenho bons videogames',
+            'eu tenho videogames bons',
+            'tenho videogames bons',
+            'eu tenho bons video games',
+            'tenho bons video games',
+            'eu tenho video games bons',
+            'tenho video games bons',
+            'eu tenho bons jogos',
+            'tenho bons jogos',
+            'eu tenho jogos bons',
+            'tenho jogos bons',
+            'eu tenho bons games',
+            'tenho bons games',
+            'eu tenho games bons',
+            'tenho games bons',
+            'eu tenho bons consoles',
+            'tenho bons consoles'
+          ]
+        },
+        {
+          id: 5,
+          level: 1,
+          en: 'I have two dogs',
+          displayPt: 'Eu tenho dois cachorros',
+          accepted: [
+            'eu tenho dois cachorros',
+            'tenho dois cachorros',
+            'eu tenho dois caes',
+            'tenho dois caes',
+            'eu tenho duas cachorras',
+            'tenho duas cachorras',
+            'eu tenho dois cachorrinhos',
+            'tenho dois cachorrinhos',
+            'eu tenho dois doguinhos',
+            'tenho dois doguinhos',
+            'eu tenho dois cao',
+            'tenho dois cao'
+          ]
+        },
+
+        // NÍVEL 2 — FÁCIL (5)
+        {
+          id: 6,
+          level: 2,
+          en: 'I have a lot of money',
+          displayPt: 'Eu tenho muito dinheiro',
+          accepted: [
+            'eu tenho muito dinheiro',
+            'tenho muito dinheiro',
+            'eu tenho bastante dinheiro',
+            'tenho bastante dinheiro',
+            'eu tenho muita grana',
+            'tenho muita grana',
+            'eu tenho um monte de dinheiro',
+            'tenho um monte de dinheiro'
+          ]
+        },
+        {
+          id: 7,
+          level: 2,
+          en: 'I love the world cup',
+          displayPt: 'Eu amo a Copa do Mundo',
+          accepted: [
+            'eu amo a copa do mundo',
+            'amo a copa do mundo',
+            'eu adoro a copa do mundo',
+            'adoro a copa do mundo',
+            'eu amo copa do mundo',
+            'amo copa do mundo',
+            'eu adoro copa do mundo',
+            'adoro copa do mundo',
+            'eu amo o mundial',
+            'amo o mundial'
+          ]
+        },
+        {
+          id: 8,
+          level: 2,
+          en: "Let's work",
+          displayPt: 'Vamos trabalhar',
+          accepted: [
+            'vamos trabalhar',
+            'bora trabalhar',
+            'vamos ao trabalho',
+            'vamos trabalhar agora',
+            'partiu trabalhar',
+            'vamo trabalhar'
+          ]
+        },
+        {
+          id: 9,
+          level: 2,
+          en: 'Are you sleeping?',
+          displayPt: 'Você está dormindo?',
+          accepted: [
+            'voce esta dormindo',
+            'esta dormindo',
+            'tu estas dormindo',
+            'tu esta dormindo',
+            'estas dormindo',
+            'voces estao dormindo',
+            'voce esta a dormir',
+            'esta a dormir'
+          ]
+        },
+        {
+          id: 10,
+          level: 2,
+          en: 'What is an AI?',
+          displayPt: 'O que é uma IA?',
+          accepted: [
+            'o que e uma ia',
+            'que e uma ia',
+            'o que e ia',
+            'o que e uma inteligencia artificial',
+            'que e uma inteligencia artificial',
+            'o que e inteligencia artificial',
+            'qual e uma ia',
+            'o que significa ia',
+            'o que seria uma ia'
+          ]
+        },
+
+        // NÍVEL 3 — MÉDIO (5)
+        {
+          id: 11,
+          level: 3,
+          en: 'I love playing board games',
+          displayPt: 'Eu amo jogar jogos de tabuleiro',
+          accepted: [
+            'eu amo jogar jogos de tabuleiro',
+            'amo jogar jogos de tabuleiro',
+            'eu adoro jogar jogos de tabuleiro',
+            'adoro jogar jogos de tabuleiro',
+            'eu amo jogar jogo de tabuleiro',
+            'amo jogar jogo de tabuleiro',
+            'eu adoro jogar jogo de tabuleiro',
+            'adoro jogar jogo de tabuleiro',
+            'eu amo jogos de tabuleiro',
+            'amo jogos de tabuleiro',
+            'eu adoro jogos de tabuleiro',
+            'adoro jogos de tabuleiro',
+            'eu amo brincar de jogos de tabuleiro',
+            'amo brincar de jogos de tabuleiro'
+          ]
+        },
+        {
+          id: 12,
+          level: 3,
+          en: 'I will drink a strawberry juice',
+          displayPt: 'Eu vou beber um suco de morango',
+          accepted: [
+            'eu vou beber um suco de morango',
+            'vou beber um suco de morango',
+            'eu vou tomar um suco de morango',
+            'vou tomar um suco de morango',
+            'eu beberei um suco de morango',
+            'beberei um suco de morango',
+            'eu tomarei um suco de morango',
+            'tomarei um suco de morango',
+            'eu vou beber suco de morango',
+            'vou beber suco de morango',
+            'eu vou tomar suco de morango',
+            'vou tomar suco de morango',
+            'eu irei beber um suco de morango',
+            'irei beber um suco de morango',
+            'eu irei tomar um suco de morango',
+            'irei tomar um suco de morango',
+            'eu irei beber suco de morango',
+            'eu irei tomar suco de morango'
+          ]
+        },
+        {
+          id: 13,
+          level: 3,
+          en: 'I live in South Korea',
+          displayPt: 'Eu moro na Coreia do Sul',
+          accepted: [
+            'eu moro na coreia do sul',
+            'moro na coreia do sul',
+            'eu vivo na coreia do sul',
+            'vivo na coreia do sul',
+            'eu resido na coreia do sul',
+            'resido na coreia do sul',
+            'eu moro em coreia do sul',
+            'moro em coreia do sul'
+          ]
+        },
+        {
+          id: 14,
+          level: 3,
+          en: 'This house is very haunted',
+          displayPt: 'Esta casa é muito assombrada',
+          accepted: [
+            'esta casa e muito assombrada',
+            'essa casa e muito assombrada',
+            'esta casa e muito mal assombrada',
+            'essa casa e muito mal assombrada',
+            'esta casa e bem assombrada',
+            'essa casa e bem assombrada',
+            'esta casa e bem mal assombrada',
+            'essa casa e bem mal assombrada',
+            'esta casa esta muito assombrada',
+            'essa casa esta muito assombrada',
+            'esta casa esta muito mal assombrada',
+            'essa casa esta muito mal assombrada',
+            'a casa e muito assombrada',
+            'a casa e muito mal assombrada'
+          ]
+        },
+        {
+          id: 15,
+          level: 3,
+          en: "I don't drink milk with mango",
+          displayPt: 'Eu não bebo leite com manga',
+          accepted: [
+            'eu nao bebo leite com manga',
+            'nao bebo leite com manga',
+            'eu nao tomo leite com manga',
+            'nao tomo leite com manga'
+          ]
+        },
+
+        // NÍVEL 4 — DIFÍCIL (5)
+        {
+          id: 16,
+          level: 4,
+          en: "They're pretending to sleep",
+          displayPt: 'Eles estão fingindo dormir',
+          accepted: [
+            'eles estao fingindo dormir',
+            'elas estao fingindo dormir',
+            'estao fingindo dormir',
+            'eles estao fingindo que estao dormindo',
+            'elas estao fingindo que estao dormindo',
+            'estao fingindo que estao dormindo',
+            'eles estao fingindo estar dormindo',
+            'elas estao fingindo estar dormindo',
+            'eles estao fingindo que dormem',
+            'elas estao fingindo que dormem',
+            'eles fingem dormir',
+            'elas fingem dormir',
+            'eles estao fingindo de dormir'
+          ]
+        },
+        {
+          id: 17,
+          level: 4,
+          en: 'Stay a little longer',
+          displayPt: 'Fique um pouco mais',
+          accepted: [
+            'fique um pouco mais',
+            'fica um pouco mais',
+            'fique mais um pouco',
+            'fica mais um pouco',
+            'fique um pouco mais de tempo',
+            'fica um pouco mais de tempo',
+            'fique mais um pouquinho',
+            'fica mais um pouquinho',
+            'fique um pouquinho mais',
+            'fica um pouquinho mais',
+            'permaneca um pouco mais',
+            'permaneca mais um pouco',
+            'fiquem um pouco mais',
+            'fiquem mais um pouco'
+          ]
+        },
+        {
+          id: 18,
+          level: 4,
+          en: 'My children use a scarf in the winter',
+          displayPt: 'Meus filhos usam um cachecol no inverno',
+          accepted: [
+            'meus filhos usam um cachecol no inverno',
+            'meus filhos usam cachecol no inverno',
+            'os meus filhos usam um cachecol no inverno',
+            'os meus filhos usam cachecol no inverno',
+            'minhas criancas usam um cachecol no inverno',
+            'minhas criancas usam cachecol no inverno',
+            'as minhas criancas usam um cachecol no inverno',
+            'as minhas criancas usam cachecol no inverno',
+            'meus filhos usam um lenco no inverno',
+            'meus filhos usam lenco no inverno',
+            'minhas criancas usam um lenco no inverno',
+            'minhas criancas usam lenco no inverno',
+            'meus filhos vestem um cachecol no inverno',
+            'meus filhos vestem cachecol no inverno',
+            'meus filhos colocam um cachecol no inverno',
+            'meus filhos colocam cachecol no inverno'
+          ]
+        },
+        {
+          id: 19,
+          level: 4,
+          en: "I'm upset with my father",
+          displayPt: 'Eu estou chateado com meu pai',
+          accepted: [
+            'eu estou chateado com meu pai',
+            'estou chateado com meu pai',
+            'eu estou chateada com meu pai',
+            'estou chateada com meu pai',
+            'eu estou chateado com o meu pai',
+            'estou chateado com o meu pai',
+            'eu estou chateada com o meu pai',
+            'estou chateada com o meu pai',
+            'eu estou bravo com meu pai',
+            'estou bravo com meu pai',
+            'eu estou brava com meu pai',
+            'estou brava com meu pai',
+            'eu estou bravo com o meu pai',
+            'estou bravo com o meu pai',
+            'eu estou brava com o meu pai',
+            'estou brava com o meu pai',
+            'eu estou irritado com meu pai',
+            'estou irritado com meu pai',
+            'eu estou irritada com meu pai',
+            'estou irritada com meu pai',
+            'eu estou irritado com o meu pai',
+            'estou irritado com o meu pai',
+            'eu estou irritada com o meu pai',
+            'estou irritada com o meu pai',
+            'eu estou magoado com meu pai',
+            'estou magoado com meu pai',
+            'eu estou magoada com meu pai',
+            'estou magoada com meu pai',
+            'eu estou magoado com o meu pai',
+            'eu estou magoada com o meu pai',
+            'eu estou triste com meu pai',
+            'estou triste com meu pai',
+            'eu estou triste com o meu pai',
+            'eu estou zangado com meu pai',
+            'estou zangado com meu pai',
+            'eu estou zangada com meu pai',
+            'estou zangada com meu pai',
+            'eu estou zangado com o meu pai',
+            'eu estou zangada com o meu pai',
+            'eu estou aborrecido com meu pai',
+            'estou aborrecido com meu pai',
+            'eu estou aborrecida com meu pai',
+            'estou aborrecida com meu pai',
+            'eu estou aborrecido com o meu pai',
+            'eu estou aborrecida com o meu pai'
+          ]
+        },
+        {
+          id: 20,
+          level: 4,
+          en: 'I punch a beehive',
+          displayPt: 'Eu soco uma colmeia',
+          accepted: [
+            'eu soco uma colmeia',
+            'soco uma colmeia',
+            'eu dou um soco em uma colmeia',
+            'dou um soco em uma colmeia',
+            'eu dou um soco numa colmeia',
+            'dou um soco numa colmeia',
+            'eu bato em uma colmeia',
+            'bato em uma colmeia',
+            'eu bato numa colmeia',
+            'bato numa colmeia',
+            'eu esmurro uma colmeia',
+            'esmurro uma colmeia',
+            'eu soco uma colmeia de abelhas',
+            'soco uma colmeia de abelhas',
+            'eu dou um soco em uma colmeia de abelhas',
+            'dou um soco numa colmeia de abelhas',
+            'eu soco a colmeia',
+            'soco a colmeia',
+            'eu dei um soco em uma colmeia',
+            'eu dei um soco numa colmeia'
+          ]
+        },
+
+        // NÍVEL 5 — MUITO DIFÍCIL (2)
+        {
+          id: 21,
+          level: 5,
+          en: 'I was unaffected by the bad guys',
+          displayPt: 'Eu não fui afetado pelos bandidos',
+          accepted: [
+            'eu nao fui afetado pelos bandidos',
+            'nao fui afetado pelos bandidos',
+            'eu nao fui afetada pelos bandidos',
+            'nao fui afetada pelos bandidos',
+            'eu nao fui afetado pelos caras maus',
+            'nao fui afetado pelos caras maus',
+            'eu nao fui afetada pelos caras maus',
+            'nao fui afetada pelos caras maus',
+            'eu nao fui afetado pelos viloes',
+            'nao fui afetado pelos viloes',
+            'eu nao fui afetada pelos viloes',
+            'nao fui afetada pelos viloes',
+            'eu nao fui afetado pelos malvados',
+            'nao fui afetado pelos malvados',
+            'eu nao fui afetada pelos malvados',
+            'nao fui afetada pelos malvados',
+            'eu nao fui afetado pelos caras malvados',
+            'nao fui afetado pelos caras malvados',
+            'eu nao fui afetada pelos caras malvados',
+            'eu nao fiquei afetado pelos bandidos',
+            'nao fiquei afetado pelos bandidos',
+            'eu nao fiquei afetada pelos bandidos',
+            'eu nao fiquei afetado pelos caras maus',
+            'eu nao fiquei afetado pelos viloes',
+            'eu estava imune aos bandidos',
+            'eu estava imune aos caras maus',
+            'eu estava imune aos viloes',
+            'eu fiquei imune aos bandidos',
+            'eu nao fui atingido pelos bandidos',
+            'nao fui atingido pelos bandidos',
+            'eu nao fui atingida pelos bandidos',
+            'eu nao fui atingido pelos caras maus',
+            'eu nao fui atingido pelos viloes',
+            'eu nao fui abalado pelos bandidos',
+            'nao fui abalado pelos bandidos',
+            'eu nao fui abalada pelos bandidos',
+            'eu nao fui abalado pelos caras maus',
+            'eu nao fui abalado pelos viloes'
+          ]
+        },
+        {
+          id: 22,
+          level: 5,
+          en: "I'm gonna go to the soccer class at 7 o'clock",
+          displayPt: 'Eu vou para a aula de futebol às 7 horas',
+          accepted: [
+            'eu vou para a aula de futebol as sete horas',
+            'vou para a aula de futebol as sete horas',
+            'eu vou ir para a aula de futebol as sete horas',
+            'vou ir para a aula de futebol as sete horas',
+            'eu vou na aula de futebol as sete horas',
+            'vou na aula de futebol as sete horas',
+            'eu vou a aula de futebol as sete horas',
+            'vou a aula de futebol as sete horas',
+            'eu vou para aula de futebol as sete horas',
+            'vou para aula de futebol as sete horas',
+            'eu vou para a aula de futebol as sete',
+            'vou para a aula de futebol as sete',
+            'eu vou para aula de futebol as sete',
+            'vou para aula de futebol as sete',
+            'eu vou a aula de futebol as sete',
+            'vou a aula de futebol as sete',
+            'eu vou na aula de futebol as sete',
+            'vou na aula de futebol as sete',
+            'eu vou ir para aula de futebol as sete horas',
+            'eu vou ir a aula de futebol as sete horas',
+            'eu vou ir na aula de futebol as sete horas',
+            'eu vou ir para a aula de futebol as sete',
+            'eu irei para a aula de futebol as sete horas',
+            'irei para a aula de futebol as sete horas',
+            'eu irei a aula de futebol as sete horas',
+            'irei a aula de futebol as sete horas',
+            'eu irei para a aula de futebol as sete',
+            'eu vou para o treino de futebol as sete horas',
+            'vou para o treino de futebol as sete horas',
+            'eu vou para a aula de futebol sete horas',
+            'vou para a aula de futebol sete horas',
+            'eu vou para aula de futebol sete horas',
+            'eu vou para a aula de futebol as sete em ponto',
+            'vou para a aula de futebol as sete em ponto',
+            'eu vou para a aula de futebol as sete horas em ponto',
+            'vou para a aula de futebol as sete horas em ponto'
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 3. PORTUGUESE ANSWER NORMALIZATION & SMART MATCHER
+      // =========================================================================
+      function normalizePortuguese(raw) {
+        let text = String(raw || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+
+        // Normalize common time expressions before stripping punctuation
+        text = text
+          .replace(/\b0?7\s*:\s*00\b/g, ' sete horas ')
+          .replace(/\b0?7\s*h(?:s|oras?)?\b/g, ' sete horas ')
+          .replace(/\b0?7\b/g, ' sete ')
+          .replace(/\b2\b/g, ' dois ');
+
+        // Replace punctuation and hyphens with spaces
+        text = text.replace(/[^a-z0-9\s]/g, ' ');
+
+        // Collapse whitespace
+        text = text.replace(/\s+/g, ' ').trim();
+
+        // Normalize Brazilian Portuguese colloquialisms & contractions
+        const replacements = [
+          [/\bvc\b/g, 'voce'],
+          [/\bvcs\b/g, 'voces'],
+          [/\bce\b/g, 'voce'],
+          [/\bto\b/g, 'estou'],
+          [/\btou\b/g, 'estou'],
+          [/\bta\b/g, 'esta'],
+          [/\btao\b/g, 'estao'],
+          [/\btava\b/g, 'estava'],
+          [/\btavam\b/g, 'estavam'],
+          [/\bpra\b/g, 'para'],
+          [/\bpro\b/g, 'para o'],
+          [/\bpras\b/g, 'para as'],
+          [/\bpros\b/g, 'para os'],
+          [/\bnaum\b/g, 'nao'],
+          [/\bn\b/g, 'nao'],
+          [/\bq\b/g, 'que'],
+          [/\bmt\b/g, 'muito'],
+          [/\bmto\b/g, 'muito'],
+          [/\bmuita\b/g, 'muito'],
+          [/\bvideo game\b/g, 'videogame'],
+          [/\bvideo games\b/g, 'videogames'],
+          [/\bmal assombrada\b/g, 'mal assombrada'],
+          [/\bmalassombrada\b/g, 'mal assombrada'],
+          [/\bcorea\b/g, 'coreia'],
+          [/\bhrs\b/g, 'horas'],
+          [/\bhr\b/g, 'horas'],
+          [/\bh\b/g, 'horas'],
+          [/\bi a\b/g, 'ia']
+        ];
+
+        for (const [pattern, replacement] of replacements) {
+          text = text.replace(pattern, replacement);
+        }
+
+        // Remove duplicate consecutive words created by replacements (e.g. "para a a")
+        text = text.replace(/\b(\w+)\s+\1\b/g, '$1');
+        return text.replace(/\s+/g, ' ').trim();
+      }
+
+      function levenshtein(a, b) {
+        if (a === b) return 0;
+        const m = a.length;
+        const n = b.length;
+        if (m === 0) return n;
+        if (n === 0) return m;
+        const prev = new Array(n + 1);
+        const curr = new Array(n + 1);
+        for (let j = 0; j <= n; j++) prev[j] = j;
+        for (let i = 1; i <= m; i++) {
+          curr[0] = i;
+          for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+          }
+          for (let j = 0; j <= n; j++) prev[j] = curr[j];
+        }
+        return prev[n];
+      }
+
+      function isAnswerCorrect(userInput, question) {
+        const normalized = normalizePortuguese(userInput);
+        if (!normalized) return false;
+
+        // Guard negation mismatch: if reference requires "nao", user must include "nao" (or "imune")
+        const requiresNegation = question.id === 15 || question.id === 21;
+        if (question.id === 15 && !/\bnao\b/.test(normalized)) {
+          return false;
+        }
+        if (question.id === 21 && !/\b(nao|imune)\b/.test(normalized)) {
+          return false;
+        }
+
+        for (const candidateRaw of question.accepted) {
+          const candidate = normalizePortuguese(candidateRaw);
+          if (normalized === candidate) return true;
+
+          // Allow small typo tolerance proportional to sentence length
+          const maxDist = candidate.length >= 22 ? 2 : (candidate.length >= 10 ? 1 : 0);
+          if (maxDist > 0 && Math.abs(normalized.length - candidate.length) <= maxDist) {
+            // Protect negation words from being fuzzy-matched away
+            if (!requiresNegation || /\b(nao|imune)\b/.test(normalized)) {
+              if (levenshtein(normalized, candidate) <= maxDist) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      // =========================================================================
+      // 3.5 TEAM COLOR DEFINITIONS
+      // =========================================================================
+      const TEAMS = [
+        {
+          id: 'yellow-orange',
+          name: 'Amarelo e Laranja',
+          c1: '#facc15',
+          c2: '#f97316',
+          c1Rgb: '250, 204, 21',
+          c2Rgb: '249, 115, 22',
+          funWin: 'Arrasando no topo pelas cores Amarelo e Laranja!',
+          funMid: 'Representando com garra as cores Amarelo e Laranja!',
+          funTry: 'Aquecendo os motores nas cores Amarelo e Laranja!'
+        },
+        {
+          id: 'purple-pink',
+          name: 'Roxo e Rosa',
+          c1: '#a855f7',
+          c2: '#ec4899',
+          c1Rgb: '168, 85, 247',
+          c2Rgb: '236, 72, 153',
+          funWin: 'Dominando o ranking pelas cores Roxo e Rosa!',
+          funMid: 'Brilhando forte nas cores Roxo e Rosa!',
+          funTry: 'Entrando no ritmo das cores Roxo e Rosa!'
+        },
+        {
+          id: 'blue-green',
+          name: 'Azul e Verde',
+          c1: '#3b82f6',
+          c2: '#10b981',
+          c1Rgb: '59, 130, 246',
+          c2Rgb: '16, 185, 129',
+          funWin: 'Voando alto no topo pelas cores Azul e Verde!',
+          funMid: 'Mandando muito bem com as cores Azul e Verde!',
+          funTry: 'Carregando a energia das cores Azul e Verde!'
+        }
+      ];
+
+      function getTeamById(id) {
+        return TEAMS.find((t) => t.id === id) || TEAMS[0];
+      }
+
+      function renderTeamSwatchSvg(team, sizeClass = 'w-8 h-6') {
+        return `
+          <svg class="${sizeClass} shrink-0" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" fill="${team.c1}" stroke="#0b0d15" stroke-width="2" />
+            <circle cx="24" cy="12" r="9.5" fill="${team.c2}" stroke="#0b0d15" stroke-width="2" />
+          </svg>
+        `;
+      }
+
+      function applyTeamGridTheme(team, active) {
+        const root = document.documentElement;
+        if (team) {
+          root.style.setProperty('--team-c1-rgb', team.c1Rgb);
+          root.style.setProperty('--team-c2-rgb', team.c2Rgb);
+        }
+        document.body.classList.toggle('team-grid-active', Boolean(active));
+      }
+
+      // =========================================================================
+      // 4. ZERO-STUTTER ADAPTIVE AUDIO ENGINE (Native Web Audio Lookahead)
+      //    Stages: 'menu' (chill) -> 'normal' (upbeat quiz) ->
+      //            'hard' (tense, Lv 4) -> 'extreme' (louder climax, Lv 5)
+      // =========================================================================
+      const AudioEngine = (() => {
+        let ctx = null;
+        let masterGain = null;
+        let musicGain = null;
+        let musicFilter = null;
+        let sfxGain = null;
+        let noiseBuffer = null;
+
+        let enabled = true;
+        let isRunning = false;
+        let stage = 'menu';
+        let currentBpm = 104;
+        let targetBpm = 104;
+
+        let stepIndex = 0;
+        let nextNoteTime = 0;
+        let schedulerTimer = null;
+
+        const STAGE_CONFIG = {
+          menu:    { bpm: 102, gain: 0.24, cutoff: 1450 },
+          normal:  { bpm: 124, gain: 0.36, cutoff: 2600 },
+          hard:    { bpm: 134, gain: 0.46, cutoff: 3600 },
+          extreme: { bpm: 144, gain: 0.60, cutoff: 5400 }
+        };
+
+        // Precomputed musical frequencies (Hz)
+        const F = {
+          E1: 41.20, F1: 43.65, G1: 49.00, A1: 55.00, B1: 61.74,
+          C2: 65.41, D2: 73.42, E2: 82.41, F2: 87.31, G2: 98.00, A2: 110.00, Bb2: 116.54, B2: 123.47,
+          C3: 130.81, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, G3: 196.00, Ab3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
+          C4: 261.63, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
+          C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, Gs5: 830.61, A5: 880.00, Bb5: 932.33, B5: 987.77,
+          C6: 1046.50, D6: 1174.66, E6: 1318.51
+        };
+
+        // Patterns (16 sixteenth-note steps per bar, 2 bars = 32 steps)
+        const MENU_BASS   = [F.A2,0,0,0, 0,0,F.A2,0, F.F2,0,0,0, 0,0,F.F2,0, F.C2,0,0,0, 0,0,F.C2,0, F.G2,0,0,0, 0,0,F.E2,0];
+        const MENU_LEAD   = [F.E5,0,0,0, F.G5,0,0,0, F.A5,0,0,0, F.E5,0,0,0, F.G5,0,0,0, F.E5,0,0,0, F.D5,0,0,0, F.B4,0,0,0];
+
+        const NORMAL_BASS = [F.A2,0,F.A2,0, F.E2,0,F.A2,0, F.F2,0,F.F2,0, F.C2,0,F.F2,0, F.C2,0,F.C2,0, F.G2,0,F.C2,0, F.G2,0,F.G2,0, F.E2,0,F.G2,0];
+        const NORMAL_LEAD = [F.A4,0,F.C5,0, F.E5,0,F.G5,0, F.A5,0,F.G5,0, F.E5,0,F.C5,0, F.G4,0,F.C5,0, F.E5,0,F.G5,0, F.B5,0,F.G5,0, F.E5,0,F.D5,0];
+
+        const HARD_BASS   = [F.A1,F.A1,F.A2,F.A1, F.A1,F.A1,F.G1,F.A1, F.F1,F.F1,F.F2,F.F1, F.F1,F.F1,F.G1,F.F1, F.D2,F.D2,F.D2,F.C2, F.B1,F.B1,F.E2,F.E2, F.E1,F.E1,F.E2,F.E1, F.G1,F.G1,F.Ab3/2,F.E2];
+        const HARD_LEAD   = [F.E5,0,F.F5,0, F.E5,0,F.C5,0, F.D5,0,F.E5,0, F.C5,0,F.A4,0, F.A5,0,F.G5,0, F.F5,0,F.E5,0, F.Gs5,0,F.E5,0, F.B5,0,F.Gs5,0];
+
+        const EXTREME_LEAD = [F.A5,F.E5,F.C6,F.E5, F.B5,F.E5,F.A5,F.E5, F.F5,F.C5,F.A5,F.C5, F.G5,F.C5,F.F5,F.C5, F.D5,F.A4,F.F5,F.A4, F.E5,F.B4,F.Gs5,F.B4, F.E5,F.Gs5,F.B5,F.E6, F.D6,F.B5,F.Gs5,F.E5];
+
+        function ensureContext() {
+          if (ctx) {
+            if (ctx.state === 'suspended') ctx.resume();
+            return true;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+
+          ctx = new AudioCtx();
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.005;
+          comp.release.value = 0.12;
+          comp.connect(ctx.destination);
+
+          masterGain = ctx.createGain();
+          masterGain.gain.value = enabled ? 1 : 0;
+          masterGain.connect(comp);
+
+          musicFilter = ctx.createBiquadFilter();
+          musicFilter.type = 'lowpass';
+          musicFilter.frequency.value = STAGE_CONFIG[stage].cutoff;
+          musicFilter.Q.value = 1.4;
+
+          musicGain = ctx.createGain();
+          musicGain.gain.value = STAGE_CONFIG[stage].gain;
+          musicFilter.connect(musicGain);
+          musicGain.connect(masterGain);
+
+          sfxGain = ctx.createGain();
+          sfxGain.gain.value = 0.55;
+          sfxGain.connect(masterGain);
+
+          // Short cached white noise buffer for crisp hi-hat & snare (zero allocations during playback)
+          const bufLen = Math.floor(ctx.sampleRate * 0.12);
+          noiseBuffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+
+          return true;
+        }
+
+        function triggerOsc(dest, type, freq, start, dur, vol, slideTo) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + dur);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.linearRampToValueAtTime(vol, start + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        }
+
+        function triggerKick(time, punch) {
+          triggerOsc(musicGain, 'sine', 135, time, 0.14, punch, 40);
+        }
+
+        function triggerHat(time, vol, highpassFreq) {
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = highpassFreq || 7200;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.003);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+          src.connect(hp);
+          hp.connect(gain);
+          gain.connect(musicGain);
+          src.start(time);
+          src.stop(time + 0.055);
+        }
+
+        function triggerSnare(time, vol) {
+          triggerHat(time, vol * 0.8, 1800);
+          triggerOsc(musicGain, 'triangle', 190, time, 0.08, vol * 0.55, 95);
+        }
+
+        function playTransitionRiser(toStage) {
+          if (!ctx || !enabled) return;
+          const now = ctx.currentTime;
+          const isExtreme = toStage === 'extreme';
+          triggerOsc(sfxGain, 'sawtooth', isExtreme ? 240 : 180, now, 0.45, isExtreme ? 0.16 : 0.11, isExtreme ? 960 : 640);
+          triggerOsc(sfxGain, 'triangle', isExtreme ? 480 : 360, now + 0.12, 0.35, 0.12, isExtreme ? 1200 : 840);
+        }
+
+        function scheduleStep(step, time) {
+          const s = step % 32;
+          const sixteenth = 60 / currentBpm / 4;
+
+          if (stage === 'menu') {
+            if (MENU_BASS[s]) triggerOsc(musicFilter, 'triangle', MENU_BASS[s], time, sixteenth * 3.2, 0.32);
+            if (MENU_LEAD[s]) triggerOsc(musicFilter, 'sine', MENU_LEAD[s], time, sixteenth * 2.5, 0.14);
+            if (s % 8 === 0) triggerKick(time, 0.24);
+            if (s % 4 === 2) triggerHat(time, 0.06, 7800);
+          } else if (stage === 'normal') {
+            if (NORMAL_BASS[s]) triggerOsc(musicFilter, 'sawtooth', NORMAL_BASS[s], time, sixteenth * 1.6, 0.22);
+            if (NORMAL_LEAD[s]) triggerOsc(musicFilter, 'triangle', NORMAL_LEAD[s], time, sixteenth * 1.4, 0.18);
+            if (s % 4 === 0) triggerKick(time, 0.42);
+            if (s % 8 === 4) triggerSnare(time, 0.22);
+            if (s % 2 === 1) triggerHat(time, 0.10, 7400);
+          } else if (stage === 'hard') {
+            if (HARD_BASS[s]) triggerOsc(musicFilter, 'sawtooth', HARD_BASS[s], time, sixteenth * 0.85, 0.28);
+            if (HARD_LEAD[s]) triggerOsc(musicFilter, 'square', HARD_LEAD[s], time, sixteenth * 1.3, 0.13);
+            if (s % 4 === 0) triggerKick(time, 0.50);
+            if (s % 8 === 4) triggerSnare(time, 0.30);
+            if (s % 2 === 1) triggerHat(time, 0.13, 6800);
+          } else {
+            // 'extreme': Level 5 intense climax
+            if (HARD_BASS[s]) triggerOsc(musicFilter, 'sawtooth', HARD_BASS[s], time, sixteenth * 0.85, 0.34);
+            if (EXTREME_LEAD[s]) triggerOsc(musicFilter, 'sawtooth', EXTREME_LEAD[s], time, sixteenth * 0.85, 0.16);
+            if (s % 4 === 0 || s % 16 === 14) triggerKick(time, 0.58);
+            if (s % 8 === 4) triggerSnare(time, 0.36);
+            triggerHat(time, s % 2 === 0 ? 0.09 : 0.15, 6500);
+          }
+        }
+
+        function schedulerTick() {
+          if (!ctx || !isRunning) return;
+          // Smoothly approach target BPM without audio glitches
+          currentBpm += (targetBpm - currentBpm) * 0.15;
+          const lookAhead = 0.12;
+          while (nextNoteTime < ctx.currentTime + lookAhead) {
+            scheduleStep(stepIndex, nextNoteTime);
+            nextNoteTime += 60 / currentBpm / 4;
+            stepIndex = (stepIndex + 1) % 32;
+          }
+        }
+
+        function unlockAndStartMusic() {
+          if (!ensureContext()) return;
+          if (!isRunning) {
+            isRunning = true;
+            stepIndex = 0;
+            nextNoteTime = ctx.currentTime + 0.04;
+            schedulerTimer = setInterval(schedulerTick, 25);
+          }
+          if (enabled && masterGain) {
+            const now = ctx.currentTime;
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setTargetAtTime(1, now, 0.015);
+          }
+          syncSoundUi();
+        }
+
+        function setStage(nextStage, withTransition = false) {
+          const prevStage = stage;
+          stage = STAGE_CONFIG[nextStage] ? nextStage : 'menu';
+          const cfg = STAGE_CONFIG[stage];
+          targetBpm = cfg.bpm;
+
+          if (ctx && musicGain && musicFilter) {
+            const now = ctx.currentTime;
+            musicGain.gain.cancelScheduledValues(now);
+            musicGain.gain.setTargetAtTime(cfg.gain, now, 0.35);
+            musicFilter.frequency.cancelScheduledValues(now);
+            musicFilter.frequency.setTargetAtTime(cfg.cutoff, now, 0.35);
+            if (withTransition && prevStage !== stage && (stage === 'hard' || stage === 'extreme')) {
+              playTransitionRiser(stage);
+            }
+          }
+        }
+
+        function toggle() {
+          enabled = !enabled;
+          if (!enabled) {
+            if (ctx && masterGain) {
+              const now = ctx.currentTime;
+              masterGain.gain.cancelScheduledValues(now);
+              masterGain.gain.setTargetAtTime(0, now, 0.012);
+            }
+          } else {
+            unlockAndStartMusic();
+            if (ctx && masterGain) {
+              const now = ctx.currentTime;
+              masterGain.gain.cancelScheduledValues(now);
+              masterGain.gain.setTargetAtTime(1, now, 0.015);
+            }
+          }
+          syncSoundUi();
+        }
+
+        function playSfx(type, streak = 0) {
+          if (!enabled) return;
+          if (!ensureContext()) return;
+          const now = ctx.currentTime;
+
+          if (type === 'click') {
+            triggerOsc(sfxGain, 'triangle', 760, now, 0.055, 0.22, 980);
+          } else if (type === 'selectColor') {
+            triggerOsc(sfxGain, 'sine', F.E5, now, 0.09, 0.24);
+            triggerOsc(sfxGain, 'sine', F.A5, now + 0.055, 0.13, 0.28);
+          } else if (type === 'start') {
+            [F.C5, F.E5, F.G5, F.C6].forEach((freq, i) => {
+              triggerOsc(sfxGain, 'triangle', freq, now + i * 0.065, 0.15, 0.28);
+            });
+          } else if (type === 'error') {
+            triggerOsc(sfxGain, 'sawtooth', F.E3, now, 0.09, 0.20, F.C3);
+            triggerOsc(sfxGain, 'sawtooth', F.D3, now + 0.095, 0.11, 0.20, F.B2);
+          } else if (type === 'correct') {
+            const notes = streak >= 2 ? [F.E5, F.Gs5, F.B5, F.E6] : [F.C5, F.E5, F.G5];
+            notes.forEach((freq, i) => {
+              triggerOsc(sfxGain, 'triangle', freq, now + i * 0.06, 0.17, 0.30);
+            });
+          } else if (type === 'wrong') {
+            triggerOsc(sfxGain, 'sawtooth', F.D3, now, 0.13, 0.24);
+            triggerOsc(sfxGain, 'sawtooth', F.B2, now + 0.12, 0.14, 0.24);
+            triggerOsc(sfxGain, 'sawtooth', F.G2, now + 0.24, 0.24, 0.22);
+          } else if (type === 'finish') {
+            const chords = [
+              { notes: [F.C5, F.E5, F.G5], t: 0, d: 0.16 },
+              { notes: [F.D5, F.Fs5, F.A5], t: 0.14, d: 0.16 },
+              { notes: [F.E5, F.Gs5, F.B5], t: 0.28, d: 0.16 },
+              { notes: [F.C5, F.E5, F.G5, F.C6], t: 0.44, d: 0.48 }
+            ];
+            chords.forEach((step) => {
+              step.notes.forEach((freq) => {
+                triggerOsc(sfxGain, 'triangle', freq, now + step.t, step.d, 0.19);
+              });
+            });
+          }
+        }
+
+        function isEnabled() { return enabled; }
+        function isPlaying() { return enabled && isRunning; }
+
+        return { unlockAndStartMusic, setStage, toggle, playSfx, isEnabled, isPlaying };
+      })();
+
+      // =========================================================================
+      // 5. STATE & DOM REFERENCES
+      // =========================================================================
+      const TOTAL_QUESTIONS = 5;
+
+      const state = {
+        currentScreen: 'leaderboard',
+        playerName: '',
+        selectedTeamId: TEAMS[0].id,
+        streak: 0,
+        score: 0,
+        currentLevel: 1,
+        maxLevelReached: 1,
+        questionIndex: 0,
+        usedQuestionIds: new Set(),
+        currentQuestion: null,
+        history: [],
+        startTime: 0,
+        elapsedMs: 0,
+        timerInterval: null,
+        isTransitioning: false,
+        lastSavedId: null
+      };
+
+      const screens = {
+        leaderboard: document.getElementById('screen-leaderboard'),
+        name: document.getElementById('screen-name'),
+        quiz: document.getElementById('screen-quiz'),
+        results: document.getElementById('screen-results')
+      };
+
+      const el = {
+        splash: document.getElementById('intro-splash'),
+        playerCountText: document.getElementById('player-count-text'),
+        btnClearRanking: document.getElementById('btn-clear-ranking'),
+        leaderboardEmpty: document.getElementById('leaderboard-empty'),
+        leaderboardTableWrap: document.getElementById('leaderboard-table-wrap'),
+        leaderboardRows: document.getElementById('leaderboard-rows'),
+        btnPlay: document.getElementById('btn-play'),
+        btnSoundToggle: document.getElementById('btn-sound-toggle'),
+        btnSoundToggleQuiz: document.getElementById('btn-sound-toggle-quiz'),
+        iconSoundOn: document.getElementById('icon-sound-on'),
+        iconSoundOff: document.getElementById('icon-sound-off'),
+        iconQuizSoundOn: document.getElementById('icon-quiz-sound-on'),
+        iconQuizSoundOff: document.getElementById('icon-quiz-sound-off'),
+        soundToggleLabel: document.getElementById('sound-toggle-label'),
+        iconEqBars: document.getElementById('icon-eq-bars'),
+        btnBackHome: document.getElementById('btn-back-home'),
+        formPlayerName: document.getElementById('form-player-name'),
+        inputPlayerName: document.getElementById('input-player-name'),
+        btnTeamPicker: document.getElementById('btn-team-picker'),
+        teamPickerSwatch: document.getElementById('team-picker-swatch'),
+        teamPickerMenu: document.getElementById('team-picker-menu'),
+        teamPickerOptions: document.getElementById('team-picker-options'),
+        selectedTeamCaption: document.getElementById('selected-team-caption'),
+        nameError: document.getElementById('name-error'),
+        resultTopBar: document.getElementById('result-top-bar'),
+        resultBadgeIcon: document.getElementById('result-badge-icon'),
+        resultTeamBanner: document.getElementById('result-team-banner'),
+        btnQuitQuiz: document.getElementById('btn-quit-quiz'),
+        hudProgress: document.getElementById('hud-progress'),
+        hudScore: document.getElementById('hud-score'),
+        hudLevel: document.getElementById('hud-level'),
+        hudTimer: document.getElementById('hud-timer'),
+        quizProgressBar: document.getElementById('quiz-progress-bar'),
+        quizPhrase: document.getElementById('quiz-phrase'),
+        quizFeedback: document.getElementById('quiz-feedback'),
+        formAnswer: document.getElementById('form-answer'),
+        inputAnswer: document.getElementById('input-answer'),
+        btnSubmitAnswer: document.getElementById('btn-submit-answer'),
+        answerHint: document.getElementById('answer-hint'),
+        resultPlayerName: document.getElementById('result-player-name'),
+        resultScore: document.getElementById('result-score'),
+        resultTime: document.getElementById('result-time'),
+        resultAccuracy: document.getElementById('result-accuracy'),
+        resultReviewList: document.getElementById('result-review-list'),
+        btnFinishToRanking: document.getElementById('btn-finish-to-ranking'),
+        modalClear: document.getElementById('modal-clear'),
+        btnCancelClear: document.getElementById('btn-cancel-clear'),
+        btnConfirmClear: document.getElementById('btn-confirm-clear')
+      };
+
+      // =========================================================================
+      // 6. FORMATTING & VALIDATION HELPERS
+      // =========================================================================
+      function formatScore(val) {
+        return val.toFixed(1).replace('.', ',');
+      }
+
+      function formatTime(ms) {
+        const safeMs = Math.max(0, Math.floor(ms));
+        const totalSeconds = Math.floor(safeMs / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const tenths = Math.floor((safeMs % 1000) / 100);
+        return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${tenths}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeFullName(raw) {
+        return String(raw || '').replace(/\s+/g, ' ').trim();
+      }
+
+      function validateFullName(raw) {
+        const cleaned = sanitizeFullName(raw);
+        if (!cleaned) {
+          return { ok: false, message: 'Por favor, digite seu nome completo para continuar.' };
+        }
+        if (/[^a-zA-ZÀ-ÿ'\-\s]/.test(cleaned)) {
+          return { ok: false, message: 'Use apenas letras no nome (sem números ou símbolos).' };
+        }
+        const parts = cleaned.split(' ').filter(Boolean);
+        if (parts.length < 2) {
+          return { ok: false, message: 'Informe seu nome e sobrenome (nome completo).' };
+        }
+        const validWords = parts.filter((w) => w.replace(/['\-]/g, '').length >= 2);
+        if (validWords.length < 2) {
+          return { ok: false, message: 'Digite nome e sobrenome válidos (mínimo 2 letras cada).' };
+        }
+        // Title-case nicely while preserving prepositions like da/de/do/dos/das
+        const lowerWords = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+        const formatted = parts
+          .map((w, idx) => {
+            const lw = w.toLowerCase();
+            if (idx > 0 && lowerWords.has(lw)) return lw;
+            return lw.charAt(0).toUpperCase() + lw.slice(1);
+          })
+          .join(' ');
+        return { ok: true, value: formatted };
+      }
+
+      function showNameError(msg) {
+        el.nameError.innerHTML = `
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>${escapeHtml(msg)}</span>
+        `;
+        el.nameError.classList.remove('opacity-0');
+        el.inputPlayerName.classList.remove('animate-shake');
+        void el.inputPlayerName.offsetWidth;
+        el.inputPlayerName.classList.add('animate-shake', 'border-rose-500/70');
+      }
+
+      function clearNameError() {
+        el.nameError.classList.add('opacity-0');
+        el.inputPlayerName.classList.remove('border-rose-500/70');
+      }
+
+      // =========================================================================
+      // 6.5 SOUND UI SYNC & TEAM COLOR PICKER
+      // =========================================================================
+      function syncSoundUi() {
+        const on = AudioEngine.isEnabled();
+        const playing = AudioEngine.isPlaying();
+
+        el.iconSoundOn.classList.toggle('hidden', !on);
+        el.iconSoundOff.classList.toggle('hidden', on);
+        el.iconQuizSoundOn.classList.toggle('hidden', !on);
+        el.iconQuizSoundOff.classList.toggle('hidden', on);
+        el.soundToggleLabel.textContent = on ? (playing ? 'Música ON' : 'Música') : 'Mudo';
+        el.iconEqBars.classList.toggle('hidden', !(on && playing));
+      }
+
+      function closeTeamPicker() {
+        el.teamPickerMenu.classList.remove('is-open');
+        el.btnTeamPicker.setAttribute('aria-expanded', 'false');
+      }
+
+      function renderTeamPicker() {
+        const currentTeam = getTeamById(state.selectedTeamId);
+        el.teamPickerSwatch.innerHTML = renderTeamSwatchSvg(currentTeam, 'w-8 h-6');
+        el.selectedTeamCaption.textContent = currentTeam.name;
+
+        el.teamPickerOptions.innerHTML = TEAMS.map((team) => {
+          const isSelected = team.id === state.selectedTeamId;
+          const cardBg = isSelected
+            ? `background: linear-gradient(95deg, rgba(${team.c1Rgb}, 0.20), rgba(${team.c2Rgb}, 0.16)); border-color: rgba(${team.c1Rgb}, 0.45);`
+            : `background: #161926; border-color: rgba(255, 255, 255, 0.07);`;
+          return `
+            <button
+              type="button"
+              role="option"
+              aria-selected="${isSelected}"
+              data-team-id="${team.id}"
+              style="${cardBg}"
+              class="team-option-btn w-full flex flex-col gap-2 px-3 py-2.5 rounded-xl border text-left hover:brightness-115 transition-all cursor-pointer"
+            >
+              <span class="w-full flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  ${renderTeamSwatchSvg(team, 'w-7 h-5')}
+                  <span class="text-xs font-semibold text-zinc-100 truncate">${escapeHtml(team.name)}</span>
+                </span>
+                ${isSelected ? `
+                  <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>` : ''}
+              </span>
+              <span class="w-full h-1.5 rounded-full block" style="background: linear-gradient(90deg, ${team.c1}, ${team.c2});"></span>
+            </button>
+          `;
+        }).join('');
+
+        el.teamPickerOptions.querySelectorAll('.team-option-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedTeamId = btn.getAttribute('data-team-id');
+            AudioEngine.playSfx('selectColor');
+            renderTeamPicker();
+            closeTeamPicker();
+            el.inputPlayerName.focus();
+          });
+        });
+      }
+
+      // =========================================================================
+      // 7. SCREEN NAVIGATION
+      // =========================================================================
+      function switchScreen(targetKey) {
+        if (state.currentScreen === targetKey && screens[targetKey].classList.contains('is-visible')) {
+          return;
+        }
+
+        const currentEl = screens[state.currentScreen];
+        const nextEl = screens[targetKey];
+        state.currentScreen = targetKey;
+
+        Object.values(screens).forEach((s) => {
+          if (s !== nextEl) {
+            s.classList.remove('is-visible');
+            s.classList.remove('is-active');
+          }
+        });
+
+        nextEl.classList.add('is-active');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            nextEl.classList.add('is-visible');
+          });
+        });
+
+        if (targetKey === 'name') {
+          clearNameError();
+          closeTeamPicker();
+          renderTeamPicker();
+          applyTeamGridTheme(null, false);
+          AudioEngine.setStage('menu');
+          el.inputPlayerName.value = '';
+          setTimeout(() => el.inputPlayerName.focus(), 120);
+        } else if (targetKey === 'quiz') {
+          applyTeamGridTheme(getTeamById(state.selectedTeamId), true);
+          AudioEngine.setStage('normal');
+          setTimeout(() => el.inputAnswer.focus(), 120);
+        } else if (targetKey === 'results') {
+          applyTeamGridTheme(getTeamById(state.selectedTeamId), true);
+          AudioEngine.setStage('menu');
+        } else if (targetKey === 'leaderboard') {
+          applyTeamGridTheme(null, false);
+          AudioEngine.setStage('menu');
+          renderLeaderboard();
+        }
+      }
+
+      // =========================================================================
+      // 8. RENDER LEADERBOARD (SVG Medals & Clean Dark Table)
+      // =========================================================================
+      function getRankMedalSvg(position) {
+        if (position === 1) {
+          return `
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-300" title="1º Lugar">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                <path d="M4 22h16" />
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+              </svg>
+            </span>`;
+        }
+        if (position === 2) {
+          return `
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-zinc-300/15 border border-zinc-300/30 text-zinc-200 font-mono-num text-xs font-bold" title="2º Lugar">
+              2
+            </span>`;
+        }
+        if (position === 3) {
+          return `
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-orange-400/15 border border-orange-400/30 text-orange-300 font-mono-num text-xs font-bold" title="3º Lugar">
+              3
+            </span>`;
+        }
+        if (position <= 10) {
+          return `
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 font-mono-num text-xs font-bold" title="Top 10 — Pontua">
+              ${position}
+            </span>`;
+        }
+        return `<span class="font-mono-num text-xs font-semibold text-zinc-500">${position}</span>`;
+      }
+
+      function renderLeaderboard() {
+        const list = loadRanking();
+        el.playerCountText.textContent = `${list.length} ${list.length === 1 ? 'registro' : 'registros'}`;
+
+        if (list.length === 0) {
+          el.leaderboardEmpty.classList.remove('hidden');
+          el.leaderboardTableWrap.classList.add('hidden');
+          el.leaderboardTableWrap.classList.remove('flex');
+          el.btnClearRanking.classList.add('hidden');
+          el.btnClearRanking.classList.remove('inline-flex');
+          return;
+        }
+
+        el.leaderboardEmpty.classList.add('hidden');
+        el.leaderboardTableWrap.classList.remove('hidden');
+        el.leaderboardTableWrap.classList.add('flex');
+        el.btnClearRanking.classList.remove('hidden');
+        el.btnClearRanking.classList.add('inline-flex');
+
+        el.leaderboardRows.innerHTML = list
+          .map((item, index) => {
+            const pos = index + 1;
+            const isTop10 = pos <= 10;
+            const lvl = LEVEL_META[item.maxLevel] || LEVEL_META[1];
+            const isRecent = state.lastSavedId && item.id === state.lastSavedId;
+            const team = item.teamId ? getTeamById(item.teamId) : null;
+            const scoreColor = item.score >= 4 ? 'text-emerald-300' : item.score >= 2 ? 'text-indigo-300' : item.score < 0 ? 'text-rose-400' : 'text-zinc-200';
+            const alpha1 = isTop10 ? 0.16 : 0.08;
+            const alpha2 = isTop10 ? 0.12 : 0.05;
+            const borderAlpha = isTop10 ? 0.28 : 0.12;
+            const teamBgStyle = team
+              ? `background: linear-gradient(95deg, rgba(${team.c1Rgb}, ${alpha1}) 0%, rgba(${team.c2Rgb}, ${alpha2}) 58%, rgba(${team.c2Rgb}, 0.03) 100%); border-color: rgba(${team.c1Rgb}, ${borderAlpha});`
+              : (isTop10 ? 'background: rgba(99, 102, 241, 0.07); border-color: rgba(129, 140, 248, 0.22);' : '');
+            const teamDot = team ? renderTeamSwatchSvg(team, 'w-5 h-3.5') : '';
+            const top10Pill = isTop10
+              ? `<span class="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-400/12 border border-amber-400/25 text-amber-300 shrink-0" title="Entre os 10 primeiros — ganha pontos">
+                   <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                   TOP 10
+                 </span>`
+              : '';
+            const dividerAfter10 = (pos === 10 && list.length > 10)
+              ? `<div class="flex items-center gap-3 my-3 px-2">
+                   <div class="h-px flex-1 bg-gradient-to-r from-transparent via-amber-400/35 to-transparent"></div>
+                   <span class="text-[10px] font-semibold uppercase tracking-widest text-amber-300/80">Limite da Zona de Pontuação (Top 10)</span>
+                   <div class="h-px flex-1 bg-gradient-to-r from-transparent via-amber-400/35 to-transparent"></div>
+                 </div>`
+              : '';
+
+            return `
+              <div class="rank-row grid grid-cols-12 items-center px-2.5 sm:px-3.5 py-3 mb-1.5 rounded-xl border border-transparent hover:brightness-110 transition-all ${isTop10 ? 'shadow-[inset_3px_0_0_rgba(251,191,36,0.55)]' : 'opacity-70'} ${isRecent ? 'row-highlight' : ''}" style="animation-delay: ${Math.min(index * 45, 320)}ms; ${teamBgStyle}">
+                <div class="col-span-2 sm:col-span-1 flex justify-center">
+                  ${getRankMedalSvg(pos)}
+                </div>
+                <div class="col-span-5 sm:col-span-5 min-w-0 pr-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${teamDot}
+                    <p class="text-sm font-semibold text-zinc-100 truncate">${escapeHtml(item.name)}</p>
+                    ${top10Pill}
+                  </div>
+                  <p class="text-[11px] text-zinc-400 sm:hidden mt-0.5">${escapeHtml(lvl.name)}</p>
+                </div>
+                <div class="col-span-2 sm:col-span-2 text-right font-mono-num text-sm font-bold ${scoreColor}">
+                  ${formatScore(item.score)}
+                </div>
+                <div class="col-span-3 sm:col-span-2 text-right font-mono-num text-xs sm:text-sm text-zinc-300">
+                  ${formatTime(item.timeMs)}
+                </div>
+                <div class="hidden sm:flex sm:col-span-2 justify-end">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${lvl.badgeClass}">
+                    ${escapeHtml(lvl.name)}
+                  </span>
+                </div>
+              </div>
+              ${dividerAfter10}
+            `;
+          })
+          .join('');
+      }
+
+      // =========================================================================
+      // 9. QUIZ ENGINE (Adaptive Level + 5 Questions from 22 Pool)
+      // =========================================================================
+      function pickQuestionForLevel(level) {
+        let pool = QUESTIONS.filter((q) => q.level === level && !state.usedQuestionIds.has(q.id));
+        if (pool.length === 0) {
+          // Fallback to closest unused question if a level were ever exhausted
+          pool = QUESTIONS.filter((q) => !state.usedQuestionIds.has(q.id));
+        }
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        state.usedQuestionIds.add(chosen.id);
+        return chosen;
+      }
+
+      function stopTimer() {
+        if (state.timerInterval !== null) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.startTime = performance.now();
+        state.elapsedMs = 0;
+        el.hudTimer.textContent = '00:00.0';
+        state.timerInterval = setInterval(() => {
+          state.elapsedMs = performance.now() - state.startTime;
+          el.hudTimer.textContent = formatTime(state.elapsedMs);
+        }, 50);
+      }
+
+      function updateQuizHud() {
+        const currentNum = Math.min(state.questionIndex + 1, TOTAL_QUESTIONS);
+        el.hudProgress.textContent = `${currentNum} / ${TOTAL_QUESTIONS}`;
+        el.hudScore.textContent = `${formatScore(state.score)} pts`;
+
+        const lvlMeta = LEVEL_META[state.currentLevel] || LEVEL_META[1];
+        el.hudLevel.textContent = lvlMeta.name;
+        el.hudLevel.className = `px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${lvlMeta.badgeClass}`;
+
+        const pct = (currentNum / TOTAL_QUESTIONS) * 100;
+        el.quizProgressBar.style.width = `${pct}%`;
+      }
+
+      function loadNextQuestion() {
+        state.isTransitioning = false;
+        state.currentQuestion = pickQuestionForLevel(state.currentLevel);
+        state.maxLevelReached = Math.max(state.maxLevelReached, state.currentLevel);
+
+        // Adaptive music stage: escalates only when player climbs to Hard (4) or Very Hard (5)
+        if (state.currentLevel >= 5) {
+          AudioEngine.setStage('extreme', true);
+        } else if (state.currentLevel === 4 && state.streak >= 2) {
+          AudioEngine.setStage('hard', true);
+        } else {
+          AudioEngine.setStage('normal', false);
+        }
+
+        updateQuizHud();
+
+        el.quizFeedback.innerHTML = '';
+        el.quizPhrase.classList.remove('phrase-enter');
+        void el.quizPhrase.offsetWidth;
+        el.quizPhrase.textContent = state.currentQuestion.en;
+        el.quizPhrase.classList.add('phrase-enter');
+
+        el.inputAnswer.disabled = false;
+        el.btnSubmitAnswer.disabled = false;
+        el.inputAnswer.value = '';
+        el.answerHint.textContent = 'Pressione Enter para confirmar sua resposta';
+        el.answerHint.className = 'min-h-[20px] text-center text-xs text-zinc-500 mt-2.5 transition-colors';
+        el.inputAnswer.focus();
+      }
+
+      function startQuiz(playerName) {
+        state.playerName = playerName;
+        state.streak = 0;
+        state.score = 0;
+        AudioEngine.unlockAndStartMusic();
+        AudioEngine.playSfx('start');
+        state.currentLevel = 1;
+        state.maxLevelReached = 1;
+        state.questionIndex = 0;
+        state.usedQuestionIds = new Set();
+        state.history = [];
+        state.isTransitioning = false;
+
+        switchScreen('quiz');
+        startTimer();
+        loadNextQuestion();
+      }
+
+      function handleAnswerSubmit(event) {
+        event.preventDefault();
+        if (state.isTransitioning || !state.currentQuestion) return;
+
+        const rawAnswer = el.inputAnswer.value.replace(/\s+/g, ' ').trim();
+        if (!rawAnswer) {
+          AudioEngine.playSfx('error');
+          el.answerHint.textContent = 'Digite sua tradução em português antes de apertar Enter.';
+          el.answerHint.className = 'min-h-[20px] text-center text-xs text-rose-400 mt-2.5 transition-colors';
+          el.inputAnswer.classList.remove('animate-shake');
+          void el.inputAnswer.offsetWidth;
+          el.inputAnswer.classList.add('animate-shake');
+          el.inputAnswer.focus();
+          return;
+        }
+
+        state.isTransitioning = true;
+        el.inputAnswer.disabled = true;
+        el.btnSubmitAnswer.disabled = true;
+
+        const q = state.currentQuestion;
+        const correct = isAnswerCorrect(rawAnswer, q);
+
+        if (correct) {
+          state.streak += 1;
+          state.score = Math.round((state.score + 1) * 10) / 10;
+          state.currentLevel = Math.min(5, state.currentLevel + 1);
+          AudioEngine.playSfx('correct', state.streak);
+          el.quizFeedback.innerHTML = `
+            <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-sm font-medium phrase-enter">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>Correto! <strong class="font-mono-num">+1,0 pt</strong></span>
+            </div>
+          `;
+        } else {
+          state.streak = 0;
+          state.score = Math.round((state.score - 0.5) * 10) / 10;
+          state.currentLevel = Math.max(1, state.currentLevel - 1);
+          AudioEngine.playSfx('wrong');
+          el.quizFeedback.innerHTML = `
+            <div class="inline-flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300 text-sm font-medium phrase-enter">
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+                <span>Incorreto <strong class="font-mono-num">-0,5 pt</strong></span>
+              </span>
+              <span class="text-xs text-zinc-300 sm:border-l sm:border-white/15 sm:pl-2.5">Ex: "${escapeHtml(q.displayPt)}"</span>
+            </div>
+          `;
+        }
+
+        state.history.push({
+          en: q.en,
+          level: q.level,
+          userAnswer: rawAnswer,
+          expectedPt: q.displayPt,
+          correct
+        });
+
+        el.hudScore.textContent = `${formatScore(state.score)} pts`;
+        state.questionIndex += 1;
+
+        setTimeout(() => {
+          if (state.questionIndex >= TOTAL_QUESTIONS) {
+            finishQuiz();
+          } else {
+            loadNextQuestion();
+          }
+        }, correct ? 850 : 1450);
+      }
+
+      function finishQuiz() {
+        stopTimer();
+        state.elapsedMs = performance.now() - state.startTime;
+        AudioEngine.playSfx('finish');
+
+        const team = getTeamById(state.selectedTeamId);
+        const correctCount = state.history.filter((h) => h.correct).length;
+        const entry = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: state.playerName,
+          teamId: team.id,
+          score: state.score,
+          correctCount,
+          totalQuestions: TOTAL_QUESTIONS,
+          timeMs: Math.round(state.elapsedMs),
+          maxLevel: state.maxLevelReached,
+          createdAt: new Date().toISOString()
+        };
+
+        state.lastSavedId = entry.id;
+        addRankingEntry(entry);
+
+        // Populate results screen & fun team representation banner
+        el.resultPlayerName.textContent = entry.name;
+        el.resultScore.textContent = `${formatScore(entry.score)} pts`;
+        el.resultTime.textContent = formatTime(entry.timeMs);
+        el.resultAccuracy.textContent = `${correctCount} / ${TOTAL_QUESTIONS}`;
+
+        el.resultTopBar.style.background = `linear-gradient(90deg, transparent, ${team.c1}, ${team.c2}, transparent)`;
+        el.resultBadgeIcon.style.background = `linear-gradient(135deg, rgba(${team.c1Rgb}, 0.22), rgba(${team.c2Rgb}, 0.22))`;
+        el.resultBadgeIcon.style.borderColor = `rgba(${team.c1Rgb}, 0.45)`;
+
+        const funPhrase = correctCount >= 4 ? team.funWin : (correctCount >= 2 ? team.funMid : team.funTry);
+        el.resultTeamBanner.style.background = `linear-gradient(95deg, rgba(${team.c1Rgb}, 0.16), rgba(${team.c2Rgb}, 0.14))`;
+        el.resultTeamBanner.style.borderColor = `rgba(${team.c1Rgb}, 0.34)`;
+        el.resultTeamBanner.style.color = '#f4f4f5';
+        el.resultTeamBanner.innerHTML = `
+          ${renderTeamSwatchSvg(team, 'w-5 h-5')}
+          <span>${escapeHtml(funPhrase)}</span>
+        `;
+
+        el.resultReviewList.innerHTML = state.history
+          .map((item) => {
+            const lvl = LEVEL_META[item.level] || LEVEL_META[1];
+            const icon = item.correct
+              ? `<svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>`
+              : `<svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>`;
+
+            return `
+              <div class="rounded-xl bg-white/[0.025] border border-white/[0.06] px-3.5 py-2.5 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    ${icon}
+                    <p class="text-sm font-semibold text-zinc-100 truncate">${escapeHtml(item.en)}</p>
+                  </div>
+                  <p class="text-xs text-zinc-400 mt-1 pl-6">
+                    Sua resposta: <span class="${item.correct ? 'text-emerald-300' : 'text-rose-300'}">${escapeHtml(item.userAnswer)}</span>
+                    ${item.correct ? '' : ` &bull; Ideal: <span class="text-zinc-200">${escapeHtml(item.expectedPt)}</span>`}
+                  </p>
+                </div>
+                <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${lvl.badgeClass}">${escapeHtml(lvl.name)}</span>
+              </div>
+            `;
+          })
+          .join('');
+
+        switchScreen('results');
+      }
+
+      // =========================================================================
+      // 10. EVENT LISTENERS
+      // =========================================================================
+      el.btnPlay.addEventListener('click', () => {
+        AudioEngine.unlockAndStartMusic();
+        AudioEngine.playSfx('click');
+        switchScreen('name');
+      });
+
+      el.btnBackHome.addEventListener('click', () => {
+        AudioEngine.playSfx('click');
+        switchScreen('leaderboard');
+      });
+
+      el.btnTeamPicker.addEventListener('click', (event) => {
+        event.stopPropagation();
+        AudioEngine.unlockAndStartMusic();
+        AudioEngine.playSfx('click');
+        const isOpen = el.teamPickerMenu.classList.toggle('is-open');
+        el.btnTeamPicker.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!el.teamPickerMenu.contains(event.target) && !el.btnTeamPicker.contains(event.target)) {
+          closeTeamPicker();
+        }
+      });
+
+      el.inputPlayerName.addEventListener('input', () => {
+        clearNameError();
+      });
+
+      el.formPlayerName.addEventListener('submit', (event) => {
+        event.preventDefault();
+        closeTeamPicker();
+        const result = validateFullName(el.inputPlayerName.value);
+        if (!result.ok) {
+          AudioEngine.playSfx('error');
+          showNameError(result.message);
+          el.inputPlayerName.focus();
+          return;
+        }
+        startQuiz(result.value);
+      });
+
+      el.formAnswer.addEventListener('submit', handleAnswerSubmit);
+
+      el.btnQuitQuiz.addEventListener('click', () => {
+        AudioEngine.playSfx('click');
+        stopTimer();
+        state.isTransitioning = false;
+        switchScreen('leaderboard');
+      });
+
+      el.btnFinishToRanking.addEventListener('click', () => {
+        AudioEngine.playSfx('click');
+        switchScreen('leaderboard');
+      });
+
+      // Sound / Music toggle (synced across lobby and quiz HUD)
+      el.btnSoundToggle.addEventListener('click', () => {
+        AudioEngine.toggle();
+      });
+
+      el.btnSoundToggleQuiz.addEventListener('click', () => {
+        AudioEngine.toggle();
+      });
+
+      // Clear ranking modal
+      el.btnClearRanking.addEventListener('click', () => {
+        el.modalClear.classList.remove('hidden');
+        el.modalClear.classList.add('flex');
+      });
+
+      el.btnCancelClear.addEventListener('click', () => {
+        el.modalClear.classList.add('hidden');
+        el.modalClear.classList.remove('flex');
+      });
+
+      el.btnConfirmClear.addEventListener('click', () => {
+        state.lastSavedId = null;
+        saveRanking([]);
+        renderLeaderboard();
+        el.modalClear.classList.add('hidden');
+        el.modalClear.classList.remove('flex');
+      });
+
+      el.modalClear.addEventListener('click', (event) => {
+        if (event.target === el.modalClear) {
+          el.modalClear.classList.add('hidden');
+          el.modalClear.classList.remove('flex');
+        }
+      });
+
+      // Global Enter shortcut on Leaderboard & Results screens
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        if (!el.modalClear.classList.contains('hidden')) return;
+
+        if (state.currentScreen === 'leaderboard') {
+          event.preventDefault();
+          AudioEngine.unlockAndStartMusic();
+          AudioEngine.playSfx('click');
+          switchScreen('name');
+        } else if (state.currentScreen === 'results') {
+          event.preventDefault();
+          AudioEngine.playSfx('click');
+          switchScreen('leaderboard');
+        }
+      });
+
+      // =========================================================================
+      // 11. BOOT SEQUENCE & INTRO TRANSITION
+      // =========================================================================
+      initStorage();
+      renderTeamPicker();
+      syncSoundUi();
+      renderLeaderboard();
+
+      window.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+          el.splash.classList.add('is-hidden');
+          screens.leaderboard.classList.add('is-visible');
+          setTimeout(() => {
+            el.splash.style.display = 'none';
+          }, 720);
+        }, 780);
+      });
+    })();
+  </script>
+</body>
+</html>
